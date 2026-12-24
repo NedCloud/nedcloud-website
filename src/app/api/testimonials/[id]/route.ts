@@ -1,28 +1,31 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { auth, requireRole } from '@/lib/auth'
+import { rateLimit } from '@/lib/rateLimit'
 import { logAPIRequest } from '@/lib/security-logger'
+import { validate, testimonialUpdateSchema } from '@/lib/validations'
+import { getClientIp, getUserAgent } from '@/lib/request'
 
-function getClientIp(request: NextRequest): string {
-  const forwarded = request.headers.get('x-forwarded-for')
-  const realIp = request.headers.get('x-real-ip')
-  if (forwarded) return forwarded.split(',')[0].trim()
-  if (realIp) return realIp
-  return 'unknown'
-}
+const apiRateLimit = rateLimit('api')
 
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const limitedResponse = await apiRateLimit(request)
+  if (limitedResponse) return limitedResponse
+
+  const session = await auth()
+  const isPrivileged = session?.user?.role === 'ADMIN' || session?.user?.role === 'EDITOR'
+
   try {
     const { id } = await params
     const testimonial = await prisma.testimonial.findUnique({ where: { id } })
-    
-    if (!testimonial) {
+
+    if (!testimonial || (!testimonial.approved && !isPrivileged)) {
       return NextResponse.json({ error: 'Testimonial not found' }, { status: 404 })
     }
-    
+
     return NextResponse.json(testimonial)
   } catch {
     return NextResponse.json({ error: 'Failed to fetch testimonial' }, { status: 500 })
@@ -33,6 +36,9 @@ export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const limitedResponse = await apiRateLimit(request)
+  if (limitedResponse) return limitedResponse
+
   const session = await auth()
 
   let checkedSession
@@ -41,8 +47,8 @@ export async function PUT(
   } catch (error) {
     const status = error instanceof Error && error.message === 'Forbidden: insufficient role' ? 403 : 401
     logAPIRequest(
-      getClientIp(request),
-      request.headers.get('user-agent') || 'unknown',
+      getClientIp(request.headers),
+      getUserAgent(request.headers),
       'PUT',
       '/api/testimonials/[id]',
       session?.user?.id,
@@ -57,24 +63,33 @@ export async function PUT(
   try {
     const { id } = await params
     const body = await request.json()
+    const validation = validate(testimonialUpdateSchema, body)
+    if (!validation.success) {
+      return NextResponse.json(
+        { error: 'Validation failed', details: validation.errors },
+        { status: 400 }
+      )
+    }
+
+    const d = validation.data
+    const data: Record<string, unknown> = {}
+    if (d.name !== undefined) data.name = d.name
+    if (d.role !== undefined) data.role = d.role || null
+    if (d.company !== undefined) data.company = d.company || null
+    if (d.content !== undefined) data.content = d.content
+    if (d.avatar !== undefined) data.avatar = d.avatar || null
+    if (d.rating !== undefined) data.rating = d.rating
+    if (d.featured !== undefined) data.featured = d.featured
+    if (d.approved !== undefined) data.approved = d.approved
 
     const testimonial = await prisma.testimonial.update({
       where: { id },
-      data: {
-        name: body.name,
-        role: body.role,
-        company: body.company,
-        content: body.content,
-        avatar: body.avatar,
-        rating: body.rating ?? 5,
-        featured: body.featured ?? false,
-        approved: body.approved ?? false,
-      },
+      data,
     })
 
     logAPIRequest(
-      getClientIp(request),
-      request.headers.get('user-agent') || 'unknown',
+      getClientIp(request.headers),
+      getUserAgent(request.headers),
       'PUT',
       '/api/testimonials/[id]',
       checkedSession.user.id,
@@ -84,8 +99,8 @@ export async function PUT(
     return NextResponse.json(testimonial)
   } catch {
     logAPIRequest(
-      getClientIp(request),
-      request.headers.get('user-agent') || 'unknown',
+      getClientIp(request.headers),
+      getUserAgent(request.headers),
       'PUT',
       '/api/testimonials/[id]',
       checkedSession.user.id,
@@ -99,6 +114,9 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const limitedResponse = await apiRateLimit(request)
+  if (limitedResponse) return limitedResponse
+
   const session = await auth()
 
   let checkedSession
@@ -107,8 +125,8 @@ export async function DELETE(
   } catch (error) {
     const status = error instanceof Error && error.message === 'Forbidden: insufficient role' ? 403 : 401
     logAPIRequest(
-      getClientIp(request),
-      request.headers.get('user-agent') || 'unknown',
+      getClientIp(request.headers),
+      getUserAgent(request.headers),
       'DELETE',
       '/api/testimonials/[id]',
       session?.user?.id,
@@ -122,20 +140,20 @@ export async function DELETE(
 
   try {
     const { id } = await params
+    await prisma.testimonial.delete({ where: { id } })
     logAPIRequest(
-      getClientIp(request),
-      request.headers.get('user-agent') || 'unknown',
+      getClientIp(request.headers),
+      getUserAgent(request.headers),
       'DELETE',
       '/api/testimonials/[id]',
       checkedSession.user.id,
       200
     )
-    await prisma.testimonial.delete({ where: { id } })
     return NextResponse.json({ success: true })
   } catch {
     logAPIRequest(
-      getClientIp(request),
-      request.headers.get('user-agent') || 'unknown',
+      getClientIp(request.headers),
+      getUserAgent(request.headers),
       'DELETE',
       '/api/testimonials/[id]',
       checkedSession.user.id,

@@ -3,16 +3,10 @@ import { prisma } from '@/lib/prisma'
 import { auth, requireRole } from '@/lib/auth'
 import { rateLimit } from '@/lib/rateLimit'
 import { logAPIRequest } from '@/lib/security-logger'
+import { validate, teamMemberSchema } from '@/lib/validations'
+import { getClientIp, getUserAgent } from '@/lib/request'
 
 const apiRateLimit = rateLimit('api')
-
-function getClientIp(request: NextRequest): string {
-  const forwarded = request.headers.get('x-forwarded-for')
-  const realIp = request.headers.get('x-real-ip')
-  if (forwarded) return forwarded.split(',')[0].trim()
-  if (realIp) return realIp
-  return 'unknown'
-}
 
 export async function GET(request: NextRequest) {
   const limitedResponse = await apiRateLimit(request)
@@ -34,8 +28,8 @@ export async function GET(request: NextRequest) {
     })
 
     logAPIRequest(
-      getClientIp(request),
-      request.headers.get('user-agent') || 'unknown',
+      getClientIp(request.headers),
+      getUserAgent(request.headers),
       'GET',
       '/api/team',
       session?.user?.id,
@@ -67,8 +61,8 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     const status = error instanceof Error && error.message === 'Forbidden: insufficient role' ? 403 : 401
     logAPIRequest(
-      getClientIp(request),
-      request.headers.get('user-agent') || 'unknown',
+      getClientIp(request.headers),
+      getUserAgent(request.headers),
       'POST',
       '/api/team',
       session?.user?.id,
@@ -82,24 +76,33 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json()
+    const validation = validate(teamMemberSchema, body)
+    if (!validation.success) {
+      return NextResponse.json(
+        { error: 'Validation failed', details: validation.errors },
+        { status: 400 }
+      )
+    }
+
+    const d = validation.data
     const member = await prisma.teamMember.create({
       data: {
-        name: body.name,
-        role: body.role,
-        bio: body.bio,
-        image: body.image,
-        email: body.email,
-        linkedin: body.linkedin,
-        github: body.github,
-        twitter: body.twitter,
-        order: body.order || 0,
-        published: body.published || false,
+        name: d.name,
+        role: d.role,
+        bio: d.bio || null,
+        image: d.image || null,
+        email: d.email || null,
+        linkedin: d.linkedin || null,
+        github: d.github || null,
+        twitter: d.twitter || null,
+        order: d.order || 0,
+        published: d.published || false,
       },
     })
 
     logAPIRequest(
-      getClientIp(request),
-      request.headers.get('user-agent') || 'unknown',
+      getClientIp(request.headers),
+      getUserAgent(request.headers),
       'POST',
       '/api/team',
       checkedSession.user.id,
@@ -109,8 +112,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(member, { status: 201 })
   } catch {
     logAPIRequest(
-      getClientIp(request),
-      request.headers.get('user-agent') || 'unknown',
+      getClientIp(request.headers),
+      getUserAgent(request.headers),
       'POST',
       '/api/team',
       checkedSession.user.id,

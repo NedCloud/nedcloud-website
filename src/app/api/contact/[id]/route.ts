@@ -2,20 +2,19 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { auth, requireRole } from '@/lib/auth'
 import { validate, contactStatusSchema } from '@/lib/validations'
+import { rateLimit } from '@/lib/rateLimit'
 import { logAPIRequest } from '@/lib/security-logger'
+import { getClientIp, getUserAgent } from '@/lib/request'
 
-function getClientIp(request: NextRequest): string {
-  const forwarded = request.headers.get('x-forwarded-for')
-  const realIp = request.headers.get('x-real-ip')
-  if (forwarded) return forwarded.split(',')[0].trim()
-  if (realIp) return realIp
-  return 'unknown'
-}
+const apiRateLimit = rateLimit('api')
 
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const limitedResponse = await apiRateLimit(request)
+  if (limitedResponse) return limitedResponse
+
   const session = await auth()
 
   let checkedSession
@@ -24,8 +23,8 @@ export async function GET(
   } catch (error) {
     const status = error instanceof Error && error.message === 'Forbidden: insufficient role' ? 403 : 401
     logAPIRequest(
-      getClientIp(request),
-      request.headers.get('user-agent') || 'unknown',
+      getClientIp(request.headers),
+      getUserAgent(request.headers),
       'GET',
       '/api/contact/[id]',
       session?.user?.id,
@@ -46,8 +45,8 @@ export async function GET(
     }
     
     logAPIRequest(
-      getClientIp(request),
-      request.headers.get('user-agent') || 'unknown',
+      getClientIp(request.headers),
+      getUserAgent(request.headers),
       'GET',
       '/api/contact/[id]',
       checkedSession.user.id,
@@ -56,8 +55,8 @@ export async function GET(
     return NextResponse.json(contact)
   } catch {
     logAPIRequest(
-      getClientIp(request),
-      request.headers.get('user-agent') || 'unknown',
+      getClientIp(request.headers),
+      getUserAgent(request.headers),
       'GET',
       '/api/contact/[id]',
       checkedSession.user.id,
@@ -71,6 +70,9 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const limitedResponse = await apiRateLimit(request)
+  if (limitedResponse) return limitedResponse
+
   const session = await auth()
 
   let checkedSession
@@ -79,8 +81,8 @@ export async function PATCH(
   } catch (error) {
     const status = error instanceof Error && error.message === 'Forbidden: insufficient role' ? 403 : 401
     logAPIRequest(
-      getClientIp(request),
-      request.headers.get('user-agent') || 'unknown',
+      getClientIp(request.headers),
+      getUserAgent(request.headers),
       'PATCH',
       '/api/contact/[id]',
       session?.user?.id,
@@ -92,7 +94,7 @@ export async function PATCH(
     )
   }
 
-   try {
+  try {
     const { id } = await params
     const body = await request.json()
 
@@ -107,8 +109,8 @@ export async function PATCH(
     })
 
     logAPIRequest(
-      getClientIp(request),
-      request.headers.get('user-agent') || 'unknown',
+      getClientIp(request.headers),
+      getUserAgent(request.headers),
       'PATCH',
       '/api/contact/[id]',
       checkedSession.user.id,
@@ -117,8 +119,8 @@ export async function PATCH(
     return NextResponse.json(contact)
   } catch {
     logAPIRequest(
-      getClientIp(request),
-      request.headers.get('user-agent') || 'unknown',
+      getClientIp(request.headers),
+      getUserAgent(request.headers),
       'PATCH',
       '/api/contact/[id]',
       checkedSession.user.id,
@@ -132,6 +134,9 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const limitedResponse = await apiRateLimit(request)
+  if (limitedResponse) return limitedResponse
+
   const session = await auth()
 
   let checkedSession
@@ -140,8 +145,8 @@ export async function DELETE(
   } catch (error) {
     const status = error instanceof Error && error.message === 'Forbidden: insufficient role' ? 403 : 401
     logAPIRequest(
-      getClientIp(request),
-      request.headers.get('user-agent') || 'unknown',
+      getClientIp(request.headers),
+      getUserAgent(request.headers),
       'DELETE',
       '/api/contact/[id]',
       session?.user?.id,
@@ -155,20 +160,20 @@ export async function DELETE(
 
   try {
     const { id } = await params
+    await prisma.contactSubmission.delete({ where: { id } })
     logAPIRequest(
-      getClientIp(request),
-      request.headers.get('user-agent') || 'unknown',
+      getClientIp(request.headers),
+      getUserAgent(request.headers),
       'DELETE',
       '/api/contact/[id]',
       checkedSession.user.id,
       200
     )
-    await prisma.contactSubmission.delete({ where: { id } })
     return NextResponse.json({ success: true })
   } catch {
     logAPIRequest(
-      getClientIp(request),
-      request.headers.get('user-agent') || 'unknown',
+      getClientIp(request.headers),
+      getUserAgent(request.headers),
       'DELETE',
       '/api/contact/[id]',
       checkedSession.user.id,

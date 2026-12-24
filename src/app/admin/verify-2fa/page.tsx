@@ -1,6 +1,6 @@
 'use client'
 
-	import { Suspense, useState, useEffect, useRef } from 'react'
+import { Suspense, useState, useEffect, useRef } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { signIn } from 'next-auth/react'
 import { AlertCircle, Shield, Fingerprint } from 'lucide-react'
@@ -17,6 +17,7 @@ function Verify2FAContent() {
   const email = searchParams.get('email')
 
   const [token, setToken] = useState('')
+  const [useBackupCode, setUseBackupCode] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
   const [isWebAuthnLoading, setIsWebAuthnLoading] = useState(false)
@@ -45,8 +46,15 @@ function Verify2FAContent() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email })
     })
-      .then(res => res.json())
+      .then(async res => {
+        if (res.status === 401) {
+          router.push('/admin/login')
+          return null
+        }
+        return res.json()
+      })
       .then(data => {
+        if (!data) return
         setHasTotp(data.hasTotp ?? false)
         setHasCredentials(data.hasCredentials ?? false)
         setMethodsLoaded(true)
@@ -54,7 +62,7 @@ function Verify2FAContent() {
       .catch(() => {
         setMethodsLoaded(true)
       })
-  }, [email])
+  }, [email, router])
 
   async function handleVerify(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -64,8 +72,13 @@ function Verify2FAContent() {
       return
     }
 
-    if (token.length !== 6) {
+    if (!useBackupCode && token.length !== 6) {
       setError('Please enter a 6-digit code')
+      return
+    }
+
+    if (useBackupCode && token.trim().length < 8) {
+      setError('Please enter a valid backup code')
       return
     }
 
@@ -76,15 +89,35 @@ function Verify2FAContent() {
       const response = await fetch('/api/2fa/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, token })
+        body: JSON.stringify({ email, token: token.trim() })
       })
 
-      const data = await response.json()
+      if (response.status === 401) {
+        const data = await response.json().catch(() => ({}))
+        if (data?.error?.includes('session expired')) {
+          router.push('/admin/login')
+          return
+        }
+        setError('Invalid verification code')
+        setToken('')
+        return
+      }
 
-      if (response.ok && data.valid && data.user) {
+      if (response.status === 429) {
+        setError('Too many failed attempts. Please try again later.')
+        return
+      }
+
+      const data = await response.json() as {
+        valid?: boolean
+        authProof?: string
+        user?: { id: string }
+      }
+
+      if (response.ok && data.valid && data.user && data.authProof) {
         const result = await signIn('credentials-2fa', {
           userId: data.user.id,
-          twoFactorToken: token,
+          authProof: data.authProof,
           redirect: false,
         })
 
@@ -164,20 +197,20 @@ function Verify2FAContent() {
 
       const finishData = await finishResponse.json() as {
         valid?: boolean
+        authProof?: string
         user?: { id: string }
         challengeId?: string
       }
 
-      if (!finishResponse.ok || !finishData.valid || !finishData.user) {
+      if (!finishResponse.ok || !finishData.valid || !finishData.user || !finishData.authProof) {
         setError('Security key authentication failed.')
         return
       }
 
-      // Step 4: Sign in with credentials-webauthn provider
+      // Step 4: Sign in with credentials-webauthn provider using single-use proof
       const result = await signIn('credentials-webauthn', {
         userId: finishData.user.id,
-        webauthnChallenge: finishData.challengeId,
-        webauthnResponse: JSON.stringify(authResponse),
+        authProof: finishData.authProof,
         redirect: false
       })
 
@@ -249,10 +282,16 @@ function Verify2FAContent() {
                   <Input
                     type="text"
                     value={token}
-                    onChange={(e) => setToken(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                    placeholder="000000"
+                    onChange={(e) =>
+                      setToken(
+                        useBackupCode
+                          ? e.target.value.replace(/[^a-fA-F0-9]/g, '').toUpperCase().slice(0, 8)
+                          : e.target.value.replace(/\D/g, '').slice(0, 6)
+                      )
+                    }
+                    placeholder={useBackupCode ? 'ABCD1234' : '000000'}
                     className="text-center text-2xl tracking-widest"
-                    maxLength={6}
+                    maxLength={useBackupCode ? 8 : 6}
                     autoFocus={showTotp}
                   />
 
@@ -264,6 +303,18 @@ function Verify2FAContent() {
                   >
                     Verify
                   </Button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setUseBackupCode((prev) => !prev)
+                      setToken('')
+                      setError(null)
+                    }}
+                    className="w-full text-gray-400 hover:text-white text-xs"
+                  >
+                    {useBackupCode ? 'Use authenticator app code' : 'Use a backup code'}
+                  </button>
                 </div>
               </form>
             )}

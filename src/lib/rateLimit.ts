@@ -1,30 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { securityConfig } from './security.config'
+import { getClientIp } from './request'
 
 const { windowMs, apiMaxRequests, authMaxRequests } = securityConfig.rateLimit
 
 const rateLimitStore = new Map<string, { count: number; resetTime: number }>()
 
-function getClientIp(request: NextRequest): string {
-  const forwarded = request.headers.get('x-forwarded-for')
-  const realIp = request.headers.get('x-real-ip')
-  
-  if (forwarded) {
-    return forwarded.split(',')[0].trim()
-  }
-  
-  if (realIp) {
-    return realIp
-  }
-  
-  return 'unknown'
-}
-
 export function rateLimit(type: 'api' | 'auth' = 'api') {
   const maxRequests = type === 'auth' ? authMaxRequests : apiMaxRequests
   
   return async function(request: NextRequest): Promise<NextResponse | null> {
-    const ip = getClientIp(request)
+    const ip = getClientIp(request.headers)
     const key = `${type}:${ip}`
     const now = Date.now()
     

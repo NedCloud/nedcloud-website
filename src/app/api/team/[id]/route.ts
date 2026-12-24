@@ -1,28 +1,48 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { auth, requireRole } from '@/lib/auth'
+import { rateLimit } from '@/lib/rateLimit'
 import { logAPIRequest } from '@/lib/security-logger'
+import { validate, teamMemberUpdateSchema } from '@/lib/validations'
+import { getClientIp, getUserAgent } from '@/lib/request'
 
-function getClientIp(request: NextRequest): string {
-  const forwarded = request.headers.get('x-forwarded-for')
-  const realIp = request.headers.get('x-real-ip')
-  if (forwarded) return forwarded.split(',')[0].trim()
-  if (realIp) return realIp
-  return 'unknown'
-}
+const apiRateLimit = rateLimit('api')
 
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const limitedResponse = await apiRateLimit(request)
+  if (limitedResponse) return limitedResponse
+
+  const session = await auth()
+  const isPrivileged = session?.user?.role === 'ADMIN' || session?.user?.role === 'EDITOR'
+
   try {
     const { id } = await params
-    const member = await prisma.teamMember.findUnique({ where: { id } })
-    
-    if (!member) {
+    const member = await prisma.teamMember.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        name: true,
+        role: true,
+        bio: true,
+        image: true,
+        email: isPrivileged,
+        linkedin: true,
+        github: true,
+        twitter: true,
+        order: true,
+        published: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    })
+
+    if (!member || (!member.published && !isPrivileged)) {
       return NextResponse.json({ error: 'Team member not found' }, { status: 404 })
     }
-    
+
     return NextResponse.json(member)
   } catch {
     return NextResponse.json({ error: 'Failed to fetch team member' }, { status: 500 })
@@ -33,6 +53,9 @@ export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const limitedResponse = await apiRateLimit(request)
+  if (limitedResponse) return limitedResponse
+
   const session = await auth()
 
   let checkedSession
@@ -41,8 +64,8 @@ export async function PUT(
   } catch (error) {
     const status = error instanceof Error && error.message === 'Forbidden: insufficient role' ? 403 : 401
     logAPIRequest(
-      getClientIp(request),
-      request.headers.get('user-agent') || 'unknown',
+      getClientIp(request.headers),
+      getUserAgent(request.headers),
       'PUT',
       '/api/team/[id]',
       session?.user?.id,
@@ -54,29 +77,38 @@ export async function PUT(
     )
   }
 
-   try {
+  try {
     const { id } = await params
     const body = await request.json()
+    const validation = validate(teamMemberUpdateSchema, body)
+    if (!validation.success) {
+      return NextResponse.json(
+        { error: 'Validation failed', details: validation.errors },
+        { status: 400 }
+      )
+    }
+
+    const d = validation.data
+    const data: Record<string, unknown> = {}
+    if (d.name !== undefined) data.name = d.name
+    if (d.role !== undefined) data.role = d.role
+    if (d.bio !== undefined) data.bio = d.bio || null
+    if (d.image !== undefined) data.image = d.image || null
+    if (d.email !== undefined) data.email = d.email || null
+    if (d.linkedin !== undefined) data.linkedin = d.linkedin || null
+    if (d.github !== undefined) data.github = d.github || null
+    if (d.twitter !== undefined) data.twitter = d.twitter || null
+    if (d.order !== undefined) data.order = d.order
+    if (d.published !== undefined) data.published = d.published
 
     const member = await prisma.teamMember.update({
       where: { id },
-      data: {
-        name: body.name,
-        role: body.role,
-        bio: body.bio,
-        image: body.image,
-        email: body.email,
-        linkedin: body.linkedin,
-        github: body.github,
-        twitter: body.twitter,
-        order: body.order ?? 0,
-        published: body.published ?? false,
-      },
+      data,
     })
 
     logAPIRequest(
-      getClientIp(request),
-      request.headers.get('user-agent') || 'unknown',
+      getClientIp(request.headers),
+      getUserAgent(request.headers),
       'PUT',
       '/api/team/[id]',
       checkedSession.user.id,
@@ -85,8 +117,8 @@ export async function PUT(
     return NextResponse.json(member)
   } catch {
     logAPIRequest(
-      getClientIp(request),
-      request.headers.get('user-agent') || 'unknown',
+      getClientIp(request.headers),
+      getUserAgent(request.headers),
       'PUT',
       '/api/team/[id]',
       checkedSession.user.id,
@@ -100,6 +132,9 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const limitedResponse = await apiRateLimit(request)
+  if (limitedResponse) return limitedResponse
+
   const session = await auth()
 
   let checkedSession
@@ -108,8 +143,8 @@ export async function DELETE(
   } catch (error) {
     const status = error instanceof Error && error.message === 'Forbidden: insufficient role' ? 403 : 401
     logAPIRequest(
-      getClientIp(request),
-      request.headers.get('user-agent') || 'unknown',
+      getClientIp(request.headers),
+      getUserAgent(request.headers),
       'DELETE',
       '/api/team/[id]',
       session?.user?.id,
@@ -123,20 +158,20 @@ export async function DELETE(
 
   try {
     const { id } = await params
+    await prisma.teamMember.delete({ where: { id } })
     logAPIRequest(
-      getClientIp(request),
-      request.headers.get('user-agent') || 'unknown',
+      getClientIp(request.headers),
+      getUserAgent(request.headers),
       'DELETE',
       '/api/team/[id]',
       checkedSession.user.id,
       200
     )
-    await prisma.teamMember.delete({ where: { id } })
     return NextResponse.json({ success: true })
   } catch {
     logAPIRequest(
-      getClientIp(request),
-      request.headers.get('user-agent') || 'unknown',
+      getClientIp(request.headers),
+      getUserAgent(request.headers),
       'DELETE',
       '/api/team/[id]',
       checkedSession.user.id,

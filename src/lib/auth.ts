@@ -6,7 +6,13 @@ import type { DefaultSession, Session } from 'next-auth'
 import { CredentialsSignin } from '@auth/core/errors'
 import { logLoginAttempt } from '@/lib/security-logger'
 import { isLockedOut, recordFailedLogin, recordSuccessfulLogin } from '@/lib/loginLockout'
-import { verifyTOTP, decryptSecret } from '@/lib/totp'
+import {
+  PENDING_2FA_COOKIE,
+  consumeAuthProof,
+  getCookieFromHeader,
+  verifyPending2FAToken,
+} from '@/lib/auth-proof'
+import { getClientIp, getUserAgent } from '@/lib/request'
 
 /** Thrown from the credentials authorize callback when 2FA is required. */
 class TwoFactorRequired extends CredentialsSignin {
@@ -16,23 +22,6 @@ class TwoFactorRequired extends CredentialsSignin {
 /** Thrown from the credentials authorize callback when the account is locked out. */
 class LockedOutError extends CredentialsSignin {
   code = 'LOCKED_OUT'
-}
-
-function getIpFromHeaders(headers?: Headers): string {
-  if (!headers) return 'unknown'
-
-  const forwarded = headers.get('x-forwarded-for')
-  const realIp = headers.get('x-real-ip')
-
-  if (forwarded) {
-    return forwarded.split(',')[0].trim()
-  }
-
-  if (realIp) {
-    return realIp
-  }
-
-  return 'unknown'
 }
 
 declare module 'next-auth' {
@@ -79,8 +68,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         }
 
         const email = credentials.email as string
-        const ip = getIpFromHeaders(request?.headers)
-        const userAgent = request?.headers?.get('user-agent') ?? 'unknown'
+        const ip = getClientIp(request?.headers)
+        const userAgent = getUserAgent(request?.headers)
 
         const emailLockout = isLockedOut(email)
         if (emailLockout.locked) {
@@ -131,31 +120,39 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       name: 'credentials-2fa',
       credentials: {
         userId: { label: 'User ID', type: 'text' },
-        twoFactorToken: { label: '2FA Token', type: 'text' },
+        authProof: { label: 'Auth Proof', type: 'text' },
       },
       async authorize(credentials, request) {
-        if (!credentials?.userId || !credentials?.twoFactorToken) {
+        if (!credentials?.userId || !credentials?.authProof) {
           return null
         }
 
         const userId = credentials.userId as string
-        const twoFactorToken = credentials.twoFactorToken as string
-        const ip = getIpFromHeaders(request?.headers)
-        const userAgent = request?.headers?.get('user-agent') ?? 'unknown'
+        const authProof = credentials.authProof as string
+        const ip = getClientIp(request?.headers)
+        const userAgent = getUserAgent(request?.headers)
+
+        const pendingToken = getCookieFromHeader(
+          request?.headers?.get('cookie'),
+          PENDING_2FA_COOKIE
+        )
+        const pending = verifyPending2FAToken(pendingToken)
+        if (!pending || pending.userId !== userId) {
+          logLoginAttempt(ip, userAgent, false, userId)
+          return null
+        }
+
+        const proofValid = await consumeAuthProof(authProof, userId, 'totp-proof')
+        if (!proofValid) {
+          logLoginAttempt(ip, userAgent, false, userId)
+          return null
+        }
 
         const user = await prisma.user.findUnique({
           where: { id: userId },
         })
 
-        if (!user || !user.twoFactorEnabled || !user.twoFactorSecret) {
-          logLoginAttempt(ip, userAgent, false, userId)
-          return null
-        }
-
-        const decryptedSecret = decryptSecret(user.twoFactorSecret)
-        const isValid = verifyTOTP(twoFactorToken, decryptedSecret)
-
-        if (!isValid) {
+        if (!user || !user.twoFactorEnabled) {
           logLoginAttempt(ip, userAgent, false, userId)
           return null
         }
@@ -175,28 +172,45 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       name: 'credentials-webauthn',
       credentials: {
         userId: { label: 'User ID', type: 'text' },
-        webauthnChallenge: { label: 'WebAuthn Challenge', type: 'text' },
-        webauthnResponse: { label: 'WebAuthn Response', type: 'text' },
+        authProof: { label: 'Auth Proof', type: 'text' },
       },
-      async authorize(credentials) {
-        if (!credentials?.userId) {
+      async authorize(credentials, request) {
+        if (!credentials?.userId || !credentials?.authProof) {
           return null
         }
 
         const userId = credentials.userId as string
+        const authProof = credentials.authProof as string
+        const ip = getClientIp(request?.headers)
+        const userAgent = getUserAgent(request?.headers)
+
+        const pendingToken = getCookieFromHeader(
+          request?.headers?.get('cookie'),
+          PENDING_2FA_COOKIE
+        )
+        const pending = verifyPending2FAToken(pendingToken)
+        if (!pending || pending.userId !== userId) {
+          logLoginAttempt(ip, userAgent, false, userId)
+          return null
+        }
+
+        const proofValid = await consumeAuthProof(authProof, userId, 'webauthn-proof')
+        if (!proofValid) {
+          logLoginAttempt(ip, userAgent, false, userId)
+          return null
+        }
 
         const user = await prisma.user.findUnique({
           where: { id: userId },
         })
 
         if (!user) {
+          logLoginAttempt(ip, userAgent, false, userId)
           return null
         }
 
-        // The WebAuthn authentication was already verified by
-        // /api/webauthn/authenticate/finish — the challenge was consumed,
-        // the response was verified, and the credential counter was updated.
-        // This provider only needs to create the session for the verified user.
+        logLoginAttempt(ip, userAgent, true, userId)
+
         return {
           id: user.id,
           email: user.email,

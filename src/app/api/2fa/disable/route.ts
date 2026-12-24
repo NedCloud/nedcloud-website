@@ -2,8 +2,15 @@ import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { verifyTOTP, verifyBackupCode, decryptSecret } from '@/lib/totp'
+import { rateLimit } from '@/lib/rateLimit'
+import { isLockedOut, recordFailedLogin, recordSuccessfulLogin } from '@/lib/loginLockout'
+
+const authRateLimit = rateLimit('auth')
 
 export async function POST(request: NextRequest) {
+  const limitedResponse = await authRateLimit(request)
+  if (limitedResponse) return limitedResponse
+
   const session = await auth()
 
   if (!session?.user?.id) {
@@ -14,10 +21,18 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
     const { token } = body
 
-    if (!token) {
+    if (!token || typeof token !== 'string') {
       return NextResponse.json(
         { error: 'Verification code is required' },
         { status: 400 }
+      )
+    }
+
+    const lockoutKey = `2fa-disable:${session.user.id}`
+    if (isLockedOut(lockoutKey).locked) {
+      return NextResponse.json(
+        { error: 'Too many failed attempts. Please try again later.' },
+        { status: 429 }
       )
     }
 
@@ -30,17 +45,18 @@ export async function POST(request: NextRequest) {
       }
     })
 
-    if (!user || !user.twoFactorEnabled) {
+    if (!user || !user.twoFactorEnabled || !user.twoFactorSecret) {
       return NextResponse.json(
         { error: '2FA is not enabled' },
         { status: 400 }
       )
     }
 
-    const decryptedSecret = decryptSecret(user.twoFactorSecret!)
+    const decryptedSecret = decryptSecret(user.twoFactorSecret)
     const isValidTOTP = verifyTOTP(token, decryptedSecret)
 
     if (isValidTOTP) {
+      recordSuccessfulLogin(lockoutKey)
       await prisma.user.update({
         where: { id: session.user.id },
         data: {
@@ -55,6 +71,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (!user.twoFactorBackupCodes || user.twoFactorBackupCodes.length === 0) {
+      recordFailedLogin(lockoutKey)
       return NextResponse.json(
         { error: 'Invalid verification code' },
         { status: 400 }
@@ -67,12 +84,14 @@ export async function POST(request: NextRequest) {
     )
 
     if (!valid) {
+      recordFailedLogin(lockoutKey)
       return NextResponse.json(
         { error: 'Invalid verification code' },
         { status: 400 }
       )
     }
 
+    recordSuccessfulLogin(lockoutKey)
     await prisma.user.update({
       where: { id: session.user.id },
       data: {

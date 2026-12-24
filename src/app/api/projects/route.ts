@@ -3,16 +3,10 @@ import { prisma } from '@/lib/prisma'
 import { auth, requireRole } from '@/lib/auth'
 import { rateLimit } from '@/lib/rateLimit'
 import { logAPIRequest } from '@/lib/security-logger'
+import { validate, projectSchema } from '@/lib/validations'
+import { getClientIp, getUserAgent } from '@/lib/request'
 
 const apiRateLimit = rateLimit('api')
-
-function getClientIp(request: NextRequest): string {
-  const forwarded = request.headers.get('x-forwarded-for')
-  const realIp = request.headers.get('x-real-ip')
-  if (forwarded) return forwarded.split(',')[0].trim()
-  if (realIp) return realIp
-  return 'unknown'
-}
 
 export async function GET(request: NextRequest) {
   const limitedResponse = await apiRateLimit(request)
@@ -34,8 +28,8 @@ export async function GET(request: NextRequest) {
     })
 
     logAPIRequest(
-      getClientIp(request),
-      request.headers.get('user-agent') || 'unknown',
+      getClientIp(request.headers),
+      getUserAgent(request.headers),
       'GET',
       '/api/projects',
       session?.user?.id,
@@ -67,8 +61,8 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     const status = error instanceof Error && error.message === 'Forbidden: insufficient role' ? 403 : 401
     logAPIRequest(
-      getClientIp(request),
-      request.headers.get('user-agent') || 'unknown',
+      getClientIp(request.headers),
+      getUserAgent(request.headers),
       'POST',
       '/api/projects',
       session?.user?.id,
@@ -82,29 +76,37 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json()
+    const validation = validate(projectSchema, body)
+    if (!validation.success) {
+      return NextResponse.json(
+        { error: 'Validation failed', details: validation.errors },
+        { status: 400 }
+      )
+    }
 
+    const d = validation.data
     const project = await prisma.project.create({
       data: {
-        title: body.title,
-        slug: body.slug,
-        description: body.description,
-        content: body.content || '',
-        image: body.image,
-        technologies: body.technologies || [],
-        url: body.url,
-        github: body.github,
-        featured: body.featured || false,
-        published: body.published || false,
-        startDate: body.startDate ? new Date(body.startDate) : null,
-        endDate: body.endDate ? new Date(body.endDate) : null,
+        title: d.title,
+        slug: d.slug,
+        description: d.description,
+        content: d.content || '',
+        image: d.image || null,
+        technologies: d.technologies || [],
+        url: d.url || null,
+        github: d.github || null,
+        featured: d.featured || false,
+        published: d.published || false,
+        startDate: d.startDate ? new Date(d.startDate) : null,
+        endDate: d.endDate ? new Date(d.endDate) : null,
         authorId: checkedSession.user.id,
-        serviceId: body.serviceId,
+        serviceId: d.serviceId || null,
       },
     })
 
     logAPIRequest(
-      getClientIp(request),
-      request.headers.get('user-agent') || 'unknown',
+      getClientIp(request.headers),
+      getUserAgent(request.headers),
       'POST',
       '/api/projects',
       checkedSession.user.id,
@@ -114,8 +116,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(project, { status: 201 })
   } catch {
     logAPIRequest(
-      getClientIp(request),
-      request.headers.get('user-agent') || 'unknown',
+      getClientIp(request.headers),
+      getUserAgent(request.headers),
       'POST',
       '/api/projects',
       checkedSession.user.id,

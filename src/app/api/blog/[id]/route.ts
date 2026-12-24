@@ -1,31 +1,38 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { auth, requireRole } from '@/lib/auth'
+import { rateLimit } from '@/lib/rateLimit'
 import { logAPIRequest } from '@/lib/security-logger'
+import { validate, postUpdateSchema } from '@/lib/validations'
+import { getClientIp, getUserAgent } from '@/lib/request'
 
-function getClientIp(request: NextRequest): string {
-  const forwarded = request.headers.get('x-forwarded-for')
-  const realIp = request.headers.get('x-real-ip')
-  if (forwarded) return forwarded.split(',')[0].trim()
-  if (realIp) return realIp
-  return 'unknown'
-}
+const apiRateLimit = rateLimit('api')
 
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const limitedResponse = await apiRateLimit(request)
+  if (limitedResponse) return limitedResponse
+
+  const session = await auth()
+  const isPrivileged = session?.user?.role === 'ADMIN' || session?.user?.role === 'EDITOR'
+
   try {
     const { id } = await params
     const post = await prisma.post.findUnique({
       where: { id },
-      include: { author: { select: { id: true, name: true } } },
+      include: {
+        author: {
+          select: isPrivileged ? { id: true, name: true } : { name: true },
+        },
+      },
     })
-    
-    if (!post) {
+
+    if (!post || (!post.published && !isPrivileged)) {
       return NextResponse.json({ error: 'Post not found' }, { status: 404 })
     }
-    
+
     return NextResponse.json(post)
   } catch {
     return NextResponse.json({ error: 'Failed to fetch post' }, { status: 500 })
@@ -36,6 +43,9 @@ export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const limitedResponse = await apiRateLimit(request)
+  if (limitedResponse) return limitedResponse
+
   const session = await auth()
 
   let checkedSession
@@ -44,8 +54,8 @@ export async function PUT(
   } catch (error) {
     const status = error instanceof Error && error.message === 'Forbidden: insufficient role' ? 403 : 401
     logAPIRequest(
-      getClientIp(request),
-      request.headers.get('user-agent') || 'unknown',
+      getClientIp(request.headers),
+      getUserAgent(request.headers),
       'PUT',
       '/api/blog/[id]',
       session?.user?.id,
@@ -57,28 +67,43 @@ export async function PUT(
     )
   }
 
-   try {
+  try {
     const { id } = await params
     const body = await request.json()
+    const validation = validate(postUpdateSchema, body)
+    if (!validation.success) {
+      return NextResponse.json(
+        { error: 'Validation failed', details: validation.errors },
+        { status: 400 }
+      )
+    }
+
+    const d = validation.data
+    const data: Record<string, unknown> = {}
+    if (d.title !== undefined) data.title = d.title
+    if (d.slug !== undefined) data.slug = d.slug
+    if (d.excerpt !== undefined) data.excerpt = d.excerpt || null
+    if (d.content !== undefined) data.content = d.content
+    if (d.coverImage !== undefined) data.coverImage = d.coverImage || null
+    if (d.tags !== undefined) data.tags = d.tags
+    if (d.featured !== undefined) data.featured = d.featured
+    if (d.published !== undefined) {
+      data.published = d.published
+      data.publishedAt = d.published
+        ? (d.publishedAt ? new Date(d.publishedAt) : new Date())
+        : null
+    } else if (d.publishedAt !== undefined) {
+      data.publishedAt = d.publishedAt ? new Date(d.publishedAt) : null
+    }
 
     const post = await prisma.post.update({
       where: { id },
-      data: {
-        title: body.title,
-        slug: body.slug,
-        excerpt: body.excerpt,
-        content: body.content,
-        coverImage: body.coverImage,
-        tags: body.tags || [],
-        featured: body.featured ?? false,
-        published: body.published ?? false,
-        publishedAt: body.published ? body.publishedAt || new Date() : null,
-      },
+      data,
     })
 
     logAPIRequest(
-      getClientIp(request),
-      request.headers.get('user-agent') || 'unknown',
+      getClientIp(request.headers),
+      getUserAgent(request.headers),
       'PUT',
       '/api/blog/[id]',
       checkedSession.user.id,
@@ -87,8 +112,8 @@ export async function PUT(
     return NextResponse.json(post)
   } catch {
     logAPIRequest(
-      getClientIp(request),
-      request.headers.get('user-agent') || 'unknown',
+      getClientIp(request.headers),
+      getUserAgent(request.headers),
       'PUT',
       '/api/blog/[id]',
       checkedSession.user.id,
@@ -102,6 +127,9 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const limitedResponse = await apiRateLimit(request)
+  if (limitedResponse) return limitedResponse
+
   const session = await auth()
 
   let checkedSession
@@ -110,8 +138,8 @@ export async function DELETE(
   } catch (error) {
     const status = error instanceof Error && error.message === 'Forbidden: insufficient role' ? 403 : 401
     logAPIRequest(
-      getClientIp(request),
-      request.headers.get('user-agent') || 'unknown',
+      getClientIp(request.headers),
+      getUserAgent(request.headers),
       'DELETE',
       '/api/blog/[id]',
       session?.user?.id,
@@ -125,20 +153,20 @@ export async function DELETE(
 
   try {
     const { id } = await params
+    await prisma.post.delete({ where: { id } })
     logAPIRequest(
-      getClientIp(request),
-      request.headers.get('user-agent') || 'unknown',
+      getClientIp(request.headers),
+      getUserAgent(request.headers),
       'DELETE',
       '/api/blog/[id]',
       checkedSession.user.id,
       200
     )
-    await prisma.post.delete({ where: { id } })
     return NextResponse.json({ success: true })
   } catch {
     logAPIRequest(
-      getClientIp(request),
-      request.headers.get('user-agent') || 'unknown',
+      getClientIp(request.headers),
+      getUserAgent(request.headers),
       'DELETE',
       '/api/blog/[id]',
       checkedSession.user.id,

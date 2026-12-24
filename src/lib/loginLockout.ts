@@ -16,7 +16,6 @@ function getNow(): number {
 function cleanupExpiredEntries(): void {
   const now = getNow()
   const windowStart = now - windowMs
-  const lockoutCutoff = now - lockoutMs
 
   for (const [key, record] of lockoutStore.entries()) {
     const hasActiveLockout = record.lockedUntil && record.lockedUntil > now
@@ -29,7 +28,7 @@ function cleanupExpiredEntries(): void {
 
     record.attempts = record.attempts.filter((timestamp) => timestamp > windowStart)
 
-    if (record.lockedUntil && record.lockedUntil <= lockoutCutoff) {
+    if (record.lockedUntil && record.lockedUntil <= now) {
       record.lockedUntil = undefined
     }
 

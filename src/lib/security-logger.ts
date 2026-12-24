@@ -1,9 +1,7 @@
 import fs from 'fs/promises'
 import path from 'path'
-import { fileURLToPath } from 'url'
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url))
-const logsDir = path.join(__dirname, '../../logs')
+const logsDir = process.env.SECURITY_LOG_DIR || path.join(process.cwd(), 'logs')
 const securityLogPath = path.join(logsDir, 'security.log')
 
 async function ensureLogsDirectory() {

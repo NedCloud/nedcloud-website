@@ -4,81 +4,96 @@ import { generateAuthenticationOptions, getWebAuthnConfig } from '@/lib/webauthn
 import { createChallenge } from '@/lib/webauthn-challenge'
 import { rateLimit } from '@/lib/rateLimit'
 import { logAPIRequest } from '@/lib/security-logger'
+import {
+  PENDING_2FA_COOKIE,
+  getCookieFromHeader,
+  verifyPending2FAToken,
+} from '@/lib/auth-proof'
+import { getClientIp, getUserAgent } from '@/lib/request'
 import type { AuthenticatorTransportFuture, PublicKeyCredentialRequestOptionsJSON } from '@simplewebauthn/types'
 
-const apiRateLimit = rateLimit('api')
-
-function getClientInfo(request: NextRequest): { ip: string; userAgent: string } {
-  const ip = request.headers.get('x-forwarded-for')?.split(',')[0].trim()
-    || request.headers.get('x-real-ip')
-    || 'unknown'
-  const userAgent = request.headers.get('user-agent') || 'unknown'
-  return { ip, userAgent }
-}
+const authRateLimit = rateLimit('auth')
 
 export async function POST(request: NextRequest) {
-  const limitedResponse = await apiRateLimit(request)
+  const limitedResponse = await authRateLimit(request)
   if (limitedResponse) return limitedResponse
 
-  const { ip, userAgent } = getClientInfo(request)
+  const ip = getClientIp(request.headers)
+  const userAgent = getUserAgent(request.headers)
 
   try {
     const body = await request.json()
-    const { email } = body
+    const email = typeof body?.email === 'string' ? body.email.trim() : ''
 
-    if (!email || typeof email !== 'string') {
+    if (!email) {
       return NextResponse.json(
         { error: 'Email is required' },
         { status: 400 }
       )
     }
 
+    const pendingToken = getCookieFromHeader(request.headers.get('cookie'), PENDING_2FA_COOKIE)
+    const pending = verifyPending2FAToken(pendingToken)
+
+    if (!pending || pending.email !== email) {
+      logAPIRequest(ip, userAgent, 'POST', '/api/webauthn/authenticate/start', undefined, 401)
+      return NextResponse.json(
+        { error: 'Verification session expired. Please sign in again.' },
+        { status: 401 }
+      )
+    }
+
     const user = await prisma.user.findUnique({
-      where: { email },
-      select: { id: true, twoFactorSecret: true }
+      where: { id: pending.userId },
+      select: { id: true, twoFactorSecret: true },
     })
+
+    if (!user) {
+      return NextResponse.json(
+        { error: 'Verification session expired. Please sign in again.' },
+        { status: 401 }
+      )
+    }
 
     getWebAuthnConfig()
 
-    const hasTotp = user?.twoFactorSecret !== null
+    const hasTotp = user.twoFactorSecret !== null
 
     let options: PublicKeyCredentialRequestOptionsJSON | null = null
     let hasCredentials = false
 
-    if (user) {
-      const credentials = await prisma.webAuthnCredential.findMany({
-        where: { userId: user.id },
-        select: {
-          credentialId: true,
-          publicKey: true,
-          counter: true,
-          transports: true
-        }
+    const credentials = await prisma.webAuthnCredential.findMany({
+      where: { userId: user.id },
+      select: {
+        credentialId: true,
+        publicKey: true,
+        counter: true,
+        transports: true,
+      },
+    })
+
+    if (credentials.length > 0) {
+      hasCredentials = true
+      const challengeResult = await createChallenge({
+        userId: user.id,
+        purpose: 'authentication',
+        ttlSeconds: 300,
       })
 
-      if (credentials.length > 0) {
-        hasCredentials = true
-        const challengeResult = await createChallenge({
-          userId: user.id,
-          purpose: 'authentication',
-          ttlSeconds: 300
-        })
-
-        options = await generateAuthenticationOptions(
-          challengeResult.challenge,
-          credentials.map(credential => ({
-            credentialID: credential.credentialId,
-            credentialPublicKey: Buffer.from(credential.publicKey),
-            counter: credential.counter,
-            transports: credential.transports.length > 0
-              ? (credential.transports as AuthenticatorTransportFuture[])
-              : undefined
-          }))
-        )
-      }
+      options = await generateAuthenticationOptions(
+        challengeResult.challenge,
+        credentials.map(credential => ({
+          credentialID: credential.credentialId,
+          credentialPublicKey: Buffer.from(credential.publicKey),
+          counter: credential.counter,
+          transports: credential.transports.length > 0
+            ? (credential.transports as AuthenticatorTransportFuture[])
+            : undefined,
+        }))
+      )
     }
 
-    logAPIRequest(ip, userAgent, 'POST', '/api/webauthn/authenticate/start', undefined, 200)
+    logAPIRequest(ip, userAgent, 'POST', '/api/webauthn/authenticate/start', user.id, 200)
 
     return NextResponse.json({ options, hasCredentials, hasTotp }, { status: 200 })
   } catch (error) {

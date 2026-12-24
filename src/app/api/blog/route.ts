@@ -3,16 +3,10 @@ import { prisma } from '@/lib/prisma'
 import { auth, requireRole } from '@/lib/auth'
 import { rateLimit } from '@/lib/rateLimit'
 import { logAPIRequest } from '@/lib/security-logger'
+import { validate, postSchema } from '@/lib/validations'
+import { getClientIp, getUserAgent } from '@/lib/request'
 
 const apiRateLimit = rateLimit('api')
-
-function getClientIp(request: NextRequest): string {
-  const forwarded = request.headers.get('x-forwarded-for')
-  const realIp = request.headers.get('x-real-ip')
-  if (forwarded) return forwarded.split(',')[0].trim()
-  if (realIp) return realIp
-  return 'unknown'
-}
 
 export async function GET(request: NextRequest) {
   const limitedResponse = await apiRateLimit(request)
@@ -34,8 +28,8 @@ export async function GET(request: NextRequest) {
     })
 
     logAPIRequest(
-      getClientIp(request),
-      request.headers.get('user-agent') || 'unknown',
+      getClientIp(request.headers),
+      getUserAgent(request.headers),
       'GET',
       '/api/blog',
       session?.user?.id,
@@ -67,8 +61,8 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     const status = error instanceof Error && error.message === 'Forbidden: insufficient role' ? 403 : 401
     logAPIRequest(
-      getClientIp(request),
-      request.headers.get('user-agent') || 'unknown',
+      getClientIp(request.headers),
+      getUserAgent(request.headers),
       'POST',
       '/api/blog',
       session?.user?.id,
@@ -82,25 +76,32 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json()
+    const validation = validate(postSchema, body)
+    if (!validation.success) {
+      return NextResponse.json(
+        { error: 'Validation failed', details: validation.errors },
+        { status: 400 }
+      )
+    }
 
     const post = await prisma.post.create({
       data: {
-        title: body.title,
-        slug: body.slug,
-        excerpt: body.excerpt,
-        content: body.content,
-        coverImage: body.coverImage,
-        tags: body.tags || [],
-        featured: body.featured || false,
-        published: body.published || false,
-        publishedAt: body.published ? new Date() : null,
+        title: validation.data.title,
+        slug: validation.data.slug,
+        excerpt: validation.data.excerpt || null,
+        content: validation.data.content,
+        coverImage: validation.data.coverImage || null,
+        tags: validation.data.tags || [],
+        featured: validation.data.featured || false,
+        published: validation.data.published || false,
+        publishedAt: validation.data.published ? new Date() : null,
         authorId: checkedSession.user.id,
       },
     })
 
     logAPIRequest(
-      getClientIp(request),
-      request.headers.get('user-agent') || 'unknown',
+      getClientIp(request.headers),
+      getUserAgent(request.headers),
       'POST',
       '/api/blog',
       checkedSession.user.id,
@@ -110,8 +111,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(post, { status: 201 })
   } catch {
     logAPIRequest(
-      getClientIp(request),
-      request.headers.get('user-agent') || 'unknown',
+      getClientIp(request.headers),
+      getUserAgent(request.headers),
       'POST',
       '/api/blog',
       checkedSession.user.id,

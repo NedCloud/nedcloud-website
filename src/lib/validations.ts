@@ -3,66 +3,103 @@ import { securityConfig } from './security.config'
 
 const v = securityConfig.validation
 
+const httpUrlSchema = z
+  .string()
+  .max(v.urlMaxLength)
+  .refine(
+    (val) => {
+      if (val === '') return true
+      try {
+        const parsed = new URL(val)
+        return parsed.protocol === 'https:' || parsed.protocol === 'http:'
+      } catch {
+        return false
+      }
+    },
+    { message: 'Must be a valid http(s) URL' }
+  )
+
+const optionalUrl = httpUrlSchema.nullable().optional()
+const optionalDate = z
+  .string()
+  .refine((val) => val === '' || !Number.isNaN(Date.parse(val)), {
+    message: 'Must be a valid date',
+  })
+  .nullable()
+  .optional()
+
 export const serviceSchema = z.object({
   title: z.string().min(1, 'Title is required').max(v.titleMaxLength),
   slug: z.string().min(1, 'Slug is required').max(v.titleMaxLength).regex(/^[a-z0-9-]+$/, 'Slug must be lowercase alphanumeric with hyphens'),
   description: z.string().min(1, 'Description is required').max(v.descriptionMaxLength),
-  content: z.string().max(v.contentMaxLength).optional(),
-  icon: z.string().max(50).optional(),
+  content: z.string().max(v.contentMaxLength).nullable().optional(),
+  icon: z.string().max(50).nullable().optional(),
   features: z.array(z.string().max(v.descriptionMaxLength)).max(v.maxFeatures).optional(),
   order: z.number().int().min(0).optional(),
   published: z.boolean().optional(),
 })
 
+export const serviceUpdateSchema = serviceSchema.partial()
+
 export const projectSchema = z.object({
   title: z.string().min(1, 'Title is required').max(v.titleMaxLength),
   slug: z.string().min(1, 'Slug is required').max(v.titleMaxLength).regex(/^[a-z0-9-]+$/, 'Slug must be lowercase alphanumeric with hyphens'),
   description: z.string().min(1, 'Description is required').max(v.descriptionMaxLength),
-  content: z.string().max(v.postContentMaxLength).optional(),
-  image: z.string().url('Must be a valid URL').max(v.urlMaxLength).optional().or(z.literal('')),
+  content: z.string().max(v.postContentMaxLength).nullable().optional(),
+  image: optionalUrl,
   technologies: z.array(z.string().max(100)).max(v.maxTechnologies).optional(),
-  url: z.string().url('Must be a valid URL').max(v.urlMaxLength).optional().or(z.literal('')),
-  github: z.string().url('Must be a valid URL').max(v.urlMaxLength).optional().or(z.literal('')),
+  url: optionalUrl,
+  github: optionalUrl,
   featured: z.boolean().optional(),
   published: z.boolean().optional(),
-  startDate: z.string().datetime().optional().or(z.literal('')),
-  endDate: z.string().datetime().optional().or(z.literal('')),
+  startDate: optionalDate,
+  endDate: optionalDate,
+  serviceId: z.string().max(100).nullable().optional(),
 })
+
+export const projectUpdateSchema = projectSchema.partial()
 
 export const postSchema = z.object({
   title: z.string().min(1, 'Title is required').max(v.titleMaxLength),
   slug: z.string().min(1, 'Slug is required').max(v.titleMaxLength).regex(/^[a-z0-9-]+$/, 'Slug must be lowercase alphanumeric with hyphens'),
-  excerpt: z.string().max(v.descriptionMaxLength).optional(),
+  excerpt: z.string().max(v.descriptionMaxLength).nullable().optional(),
   content: z.string().min(1, 'Content is required').max(v.postContentMaxLength),
-  coverImage: z.string().url('Must be a valid URL').max(v.urlMaxLength).optional().or(z.literal('')),
+  coverImage: optionalUrl,
   tags: z.array(z.string().max(v.tagMaxLength)).max(v.maxTags).optional(),
   featured: z.boolean().optional(),
   published: z.boolean().optional(),
+  publishedAt: optionalDate,
 })
+
+export const postUpdateSchema = postSchema.partial()
 
 export const testimonialSchema = z.object({
   name: z.string().min(1, 'Name is required').max(v.nameMaxLength),
-  role: z.string().max(v.nameMaxLength).optional(),
-  company: z.string().max(v.nameMaxLength).optional(),
+  role: z.string().max(v.nameMaxLength).nullable().optional(),
+  company: z.string().max(v.nameMaxLength).nullable().optional(),
   content: z.string().min(1, 'Content is required').max(2000),
-  avatar: z.string().url('Must be a valid URL').max(v.urlMaxLength).optional().or(z.literal('')),
+  avatar: optionalUrl,
   rating: z.number().int().min(1).max(5).optional(),
   featured: z.boolean().optional(),
   approved: z.boolean().optional(),
 })
 
+export const testimonialUpdateSchema = testimonialSchema.partial()
+
 export const teamMemberSchema = z.object({
   name: z.string().min(1, 'Name is required').max(v.nameMaxLength),
   role: z.string().min(1, 'Role is required').max(v.nameMaxLength),
-  bio: z.string().max(v.contentMaxLength).optional(),
-  image: z.string().url('Must be a valid URL').max(v.urlMaxLength).optional().or(z.literal('')),
-  email: z.string().email('Must be a valid email').max(v.emailMaxLength).optional().or(z.literal('')),
-  linkedin: z.string().url('Must be a valid URL').max(v.urlMaxLength).optional().or(z.literal('')),
-  github: z.string().url('Must be a valid URL').max(v.urlMaxLength).optional().or(z.literal('')),
-  twitter: z.string().url('Must be a valid URL').max(v.urlMaxLength).optional().or(z.literal('')),
+  bio: z.string().max(v.contentMaxLength).nullable().optional(),
+  image: optionalUrl,
+  email: z.string().email('Must be a valid email').max(v.emailMaxLength).or(z.literal('')).nullable().optional(),
+  linkedin: optionalUrl,
+  github: optionalUrl,
+  twitter: optionalUrl,
   order: z.number().int().min(0).optional(),
   published: z.boolean().optional(),
 })
+
+export const teamMemberUpdateSchema = teamMemberSchema.partial()
 
 export const changePasswordSchema = z.object({
   currentPassword: z.string().min(v.passwordMinLength, `Password must be at least ${v.passwordMinLength} characters`),
@@ -70,7 +107,7 @@ export const changePasswordSchema = z.object({
 })
 
 export const updateUserSchema = z.object({
-  name: z.string().min(1, 'Name is required').max(v.nameMaxLength),
+  name: z.string().trim().min(1, 'Name is required').max(v.nameMaxLength),
 })
 
 export const contactSubmissionSchema = z.object({
@@ -84,7 +121,7 @@ export const contactSubmissionSchema = z.object({
 })
 
 export const contactStatusSchema = z.object({
-  status: z.enum(['new', 'read', 'replied']),
+  status: z.enum(['new', 'read', 'replied', 'archived']),
 })
 
 export type ValidationResult<T> = 

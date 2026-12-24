@@ -50,20 +50,40 @@ export function verifyBackupCode(
 ): { valid: boolean; remainingCodes: string[] } {
   const hashedProvided = crypto
     .createHash('sha256')
-    .update(providedCode.toUpperCase())
+    .update(providedCode.trim().toUpperCase())
     .digest('hex')
+  const providedBuf = Buffer.from(hashedProvided, 'utf8')
 
-  const index = hashedCodes.indexOf(hashedProvided)
-  if (index === -1) {
+  let matchedIndex = -1
+  for (let i = 0; i < hashedCodes.length; i++) {
+    const candidateBuf = Buffer.from(hashedCodes[i], 'utf8')
+    if (
+      candidateBuf.length === providedBuf.length &&
+      crypto.timingSafeEqual(candidateBuf, providedBuf) &&
+      matchedIndex === -1
+    ) {
+      matchedIndex = i
+    }
+  }
+
+  if (matchedIndex === -1) {
     return { valid: false, remainingCodes: hashedCodes }
   }
 
   const remainingCodes = [
-    ...hashedCodes.slice(0, index),
-    ...hashedCodes.slice(index + 1)
+    ...hashedCodes.slice(0, matchedIndex),
+    ...hashedCodes.slice(matchedIndex + 1)
   ]
 
   return { valid: true, remainingCodes }
+}
+
+function deriveEncryptionKey(encryptionKey: string): Buffer {
+  return crypto
+    .createHash('sha256')
+    .update(encryptionKey)
+    .digest()
+    .subarray(0, 32)
 }
 
 export function encryptSecret(secret: string, key?: string): string {
@@ -71,18 +91,15 @@ export function encryptSecret(secret: string, key?: string): string {
   if (!encryptionKey) {
     throw new Error('NEXTAUTH_SECRET is required for TOTP secret encryption')
   }
-  const iv = crypto.randomBytes(16)
-  const derivedKey = crypto
-    .createHash('sha256')
-    .update(encryptionKey)
-    .digest()
-    .slice(0, 32)
+  const iv = crypto.randomBytes(12)
+  const derivedKey = deriveEncryptionKey(encryptionKey)
 
-  const cipher = crypto.createCipheriv('aes-256-cbc', derivedKey, iv)
+  const cipher = crypto.createCipheriv('aes-256-gcm', derivedKey, iv)
   let encrypted = cipher.update(secret, 'utf8', 'hex')
   encrypted += cipher.final('hex')
+  const authTag = cipher.getAuthTag()
 
-  return `${iv.toString('hex')}:${encrypted}`
+  return `gcm:${iv.toString('hex')}:${authTag.toString('hex')}:${encrypted}`
 }
 
 export function decryptSecret(encryptedSecret: string, key?: string): string {
@@ -90,6 +107,26 @@ export function decryptSecret(encryptedSecret: string, key?: string): string {
   if (!encryptionKey) {
     throw new Error('NEXTAUTH_SECRET is required for TOTP secret decryption')
   }
+  const derivedKey = deriveEncryptionKey(encryptionKey)
+
+  if (encryptedSecret.startsWith('gcm:')) {
+    const parts = encryptedSecret.split(':')
+    if (parts.length !== 4) {
+      throw new Error('Invalid encrypted secret format')
+    }
+    const [, ivHex, authTagHex, encrypted] = parts
+    const iv = Buffer.from(ivHex, 'hex')
+    const authTag = Buffer.from(authTagHex, 'hex')
+
+    const decipher = crypto.createDecipheriv('aes-256-gcm', derivedKey, iv)
+    decipher.setAuthTag(authTag)
+    let decrypted = decipher.update(encrypted, 'hex', 'utf8')
+    decrypted += decipher.final('utf8')
+
+    return decrypted
+  }
+
+  // Legacy AES-256-CBC fallback for previously stored secrets
   const [ivHex, encrypted] = encryptedSecret.split(':')
 
   if (!ivHex || !encrypted) {
@@ -97,12 +134,6 @@ export function decryptSecret(encryptedSecret: string, key?: string): string {
   }
 
   const iv = Buffer.from(ivHex, 'hex')
-  const derivedKey = crypto
-    .createHash('sha256')
-    .update(encryptionKey)
-    .digest()
-    .slice(0, 32)
-
   const decipher = crypto.createDecipheriv('aes-256-cbc', derivedKey, iv)
   let decrypted = decipher.update(encrypted, 'hex', 'utf8')
   decrypted += decipher.final('utf8')

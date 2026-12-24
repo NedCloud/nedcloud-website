@@ -1,7 +1,11 @@
 import { randomBytes } from 'crypto'
 import { prisma } from '@/lib/prisma'
 
-export type WebAuthnChallengePurpose = 'registration' | 'authentication'
+export type WebAuthnChallengePurpose =
+  | 'registration'
+  | 'authentication'
+  | 'totp-proof'
+  | 'webauthn-proof'
 
 export interface CreateChallengeInput {
   userId?: string
@@ -65,10 +69,19 @@ export async function consumeChallenge(
     throw new Error('Challenge not found or expired')
   }
 
-  await prisma.webAuthnChallenge.update({
-    where: { id: row.id },
-    data: { usedAt: new Date() }
+  const now = new Date()
+  const updated = await prisma.webAuthnChallenge.updateMany({
+    where: {
+      id: row.id,
+      usedAt: null,
+      expiresAt: { gt: now }
+    },
+    data: { usedAt: now }
   })
+
+  if (updated.count !== 1) {
+    throw new Error('Challenge not found or expired')
+  }
 
   return row
 }

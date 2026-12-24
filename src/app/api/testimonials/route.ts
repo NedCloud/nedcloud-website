@@ -3,16 +3,10 @@ import { prisma } from '@/lib/prisma'
 import { auth, requireRole } from '@/lib/auth'
 import { rateLimit } from '@/lib/rateLimit'
 import { logAPIRequest } from '@/lib/security-logger'
+import { validate, testimonialSchema } from '@/lib/validations'
+import { getClientIp, getUserAgent } from '@/lib/request'
 
 const apiRateLimit = rateLimit('api')
-
-function getClientIp(request: NextRequest): string {
-  const forwarded = request.headers.get('x-forwarded-for')
-  const realIp = request.headers.get('x-real-ip')
-  if (forwarded) return forwarded.split(',')[0].trim()
-  if (realIp) return realIp
-  return 'unknown'
-}
 
 export async function GET(request: NextRequest) {
   const limitedResponse = await apiRateLimit(request)
@@ -34,8 +28,8 @@ export async function GET(request: NextRequest) {
     })
 
     logAPIRequest(
-      getClientIp(request),
-      request.headers.get('user-agent') || 'unknown',
+      getClientIp(request.headers),
+      getUserAgent(request.headers),
       'GET',
       '/api/testimonials',
       session?.user?.id,
@@ -67,8 +61,8 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     const status = error instanceof Error && error.message === 'Forbidden: insufficient role' ? 403 : 401
     logAPIRequest(
-      getClientIp(request),
-      request.headers.get('user-agent') || 'unknown',
+      getClientIp(request.headers),
+      getUserAgent(request.headers),
       'POST',
       '/api/testimonials',
       session?.user?.id,
@@ -82,22 +76,31 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json()
+    const validation = validate(testimonialSchema, body)
+    if (!validation.success) {
+      return NextResponse.json(
+        { error: 'Validation failed', details: validation.errors },
+        { status: 400 }
+      )
+    }
+
+    const d = validation.data
     const testimonial = await prisma.testimonial.create({
       data: {
-        name: body.name,
-        role: body.role,
-        company: body.company,
-        content: body.content,
-        avatar: body.avatar,
-        rating: body.rating || 5,
-        featured: body.featured || false,
-        approved: body.approved || false,
+        name: d.name,
+        role: d.role || null,
+        company: d.company || null,
+        content: d.content,
+        avatar: d.avatar || null,
+        rating: d.rating ?? 5,
+        featured: d.featured || false,
+        approved: d.approved || false,
       },
     })
 
     logAPIRequest(
-      getClientIp(request),
-      request.headers.get('user-agent') || 'unknown',
+      getClientIp(request.headers),
+      getUserAgent(request.headers),
       'POST',
       '/api/testimonials',
       checkedSession.user.id,
@@ -107,8 +110,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(testimonial, { status: 201 })
   } catch {
     logAPIRequest(
-      getClientIp(request),
-      request.headers.get('user-agent') || 'unknown',
+      getClientIp(request.headers),
+      getUserAgent(request.headers),
       'POST',
       '/api/testimonials',
       checkedSession.user.id,

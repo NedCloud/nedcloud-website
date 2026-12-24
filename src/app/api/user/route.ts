@@ -3,16 +3,10 @@ import { auth } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { rateLimit } from '@/lib/rateLimit'
 import { logAPIRequest } from '@/lib/security-logger'
+import { validate, updateUserSchema } from '@/lib/validations'
+import { getClientIp, getUserAgent } from '@/lib/request'
 
 const apiRateLimit = rateLimit('api')
-
-function getClientIp(request: NextRequest): string {
-  const forwarded = request.headers.get('x-forwarded-for')
-  const realIp = request.headers.get('x-real-ip')
-  if (forwarded) return forwarded.split(',')[0].trim()
-  if (realIp) return realIp
-  return 'unknown'
-}
 
 export async function PATCH(request: NextRequest) {
   const limitedResponse = await apiRateLimit(request)
@@ -26,17 +20,23 @@ export async function PATCH(request: NextRequest) {
 
   try {
     const body = await request.json()
-    const { name } = body
+    const validation = validate(updateUserSchema, body)
+    if (!validation.success) {
+      return NextResponse.json(
+        { error: 'Validation failed', details: validation.errors },
+        { status: 400 }
+      )
+    }
 
     const user = await prisma.user.update({
       where: { email: session.user.email },
-      data: { name },
+      data: { name: validation.data.name },
       select: { id: true, name: true, email: true },
     })
 
     logAPIRequest(
-      getClientIp(request),
-      request.headers.get('user-agent') || 'unknown',
+      getClientIp(request.headers),
+      getUserAgent(request.headers),
       'PATCH',
       '/api/user',
       session.user.id,
@@ -46,8 +46,8 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json(user)
   } catch {
     logAPIRequest(
-      getClientIp(request),
-      request.headers.get('user-agent') || 'unknown',
+      getClientIp(request.headers),
+      getUserAgent(request.headers),
       'PATCH',
       '/api/user',
       session?.user?.id,

@@ -24,6 +24,34 @@ function AdminLoginContent() {
     const password = formData.get('password') as string
 
     try {
+      const verifyResponse = await fetch('/api/auth/verify-credentials', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      })
+
+      const verifyData = await verifyResponse.json() as {
+        status?: string
+        code?: string
+        error?: string
+      }
+
+      if (!verifyResponse.ok) {
+        if (verifyData.code === 'LOCKED_OUT') {
+          setError('Too many failed attempts. Please try again in 30 minutes.')
+        } else if (verifyResponse.status === 429) {
+          setError('Too many login attempts. Please wait a moment and try again.')
+        } else {
+          setError('Invalid email or password')
+        }
+        return
+      }
+
+      if (verifyData.status === '2FA_REQUIRED') {
+        router.push(`/admin/verify-2fa?email=${encodeURIComponent(email)}`)
+        return
+      }
+
       const result = await signIn('credentials', {
         email,
         password,

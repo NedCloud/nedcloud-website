@@ -4,29 +4,40 @@ import { verifyAuthenticationResponse, getWebAuthnConfig } from '@/lib/webauthn'
 import { consumeChallenge } from '@/lib/webauthn-challenge'
 import { rateLimit } from '@/lib/rateLimit'
 import { logAPIRequest } from '@/lib/security-logger'
+import {
+  PENDING_2FA_COOKIE,
+  createAuthProof,
+  getCookieFromHeader,
+  verifyPending2FAToken,
+} from '@/lib/auth-proof'
+import { getClientIp, getUserAgent } from '@/lib/request'
 import type { AuthenticationResponseJSON, AuthenticatorTransportFuture } from '@simplewebauthn/types'
 
-const apiRateLimit = rateLimit('api')
-
-function getClientInfo(request: NextRequest): { ip: string; userAgent: string } {
-  const ip = request.headers.get('x-forwarded-for')?.split(',')[0].trim()
-    || request.headers.get('x-real-ip')
-    || 'unknown'
-  const userAgent = request.headers.get('user-agent') || 'unknown'
-  return { ip, userAgent }
-}
+const authRateLimit = rateLimit('auth')
 
 export async function POST(request: NextRequest) {
-  const limitedResponse = await apiRateLimit(request)
+  const limitedResponse = await authRateLimit(request)
   if (limitedResponse) return limitedResponse
 
-  const { ip, userAgent } = getClientInfo(request)
+  const ip = getClientIp(request.headers)
+  const userAgent = getUserAgent(request.headers)
 
   try {
+    const pendingToken = getCookieFromHeader(request.headers.get('cookie'), PENDING_2FA_COOKIE)
+    const pending = verifyPending2FAToken(pendingToken)
+
+    if (!pending) {
+      logAPIRequest(ip, userAgent, 'POST', '/api/webauthn/authenticate/finish', undefined, 401)
+      return NextResponse.json(
+        { error: 'Verification session expired. Please sign in again.' },
+        { status: 401 }
+      )
+    }
+
     const body = await request.json()
     const { challenge, response } = body
 
-    if (!challenge || !response) {
+    if (!challenge || !response || typeof challenge !== 'string') {
       return NextResponse.json(
         { error: 'Challenge and response are required' },
         { status: 400 }
@@ -34,11 +45,12 @@ export async function POST(request: NextRequest) {
     }
 
     const challengeRow = await consumeChallenge(
-      challenge as string,
-      'authentication'
+      challenge,
+      'authentication',
+      pending.userId
     )
 
-    if (!challengeRow.userId) {
+    if (!challengeRow.userId || challengeRow.userId !== pending.userId) {
       return NextResponse.json(
         { error: 'Invalid authentication' },
         { status: 400 }
@@ -46,13 +58,13 @@ export async function POST(request: NextRequest) {
     }
 
     const user = await prisma.user.findUnique({
-      where: { id: challengeRow.userId },
+      where: { id: pending.userId },
       select: {
         id: true,
         email: true,
         name: true,
-        role: true
-      }
+        role: true,
+      },
     })
 
     if (!user) {
@@ -69,8 +81,8 @@ export async function POST(request: NextRequest) {
         credentialId: true,
         publicKey: true,
         counter: true,
-        transports: true
-      }
+        transports: true,
+      },
     })
 
     const credential = credentials.find(
@@ -95,7 +107,7 @@ export async function POST(request: NextRequest) {
         credentialID: credential.credentialId,
         credentialPublicKey: Buffer.from(credential.publicKey),
         counter: credential.counter,
-        transports: credential.transports as AuthenticatorTransportFuture[]
+        transports: credential.transports as AuthenticatorTransportFuture[],
       }
     )
 
@@ -110,23 +122,32 @@ export async function POST(request: NextRequest) {
       where: { id: credential.id },
       data: {
         counter: result.newCounter,
-        lastUsedAt: new Date()
-      }
+        lastUsedAt: new Date(),
+      },
     })
+
+    const authProof = await createAuthProof(user.id, 'webauthn-proof', 60)
 
     logAPIRequest(ip, userAgent, 'POST', '/api/webauthn/authenticate/finish', user.id, 200)
 
     return NextResponse.json({
       valid: true,
+      authProof,
       user: {
         id: user.id,
         email: user.email,
         name: user.name,
-        role: user.role
+        role: user.role,
       },
-      challengeId: challengeRow.id
+      challengeId: challengeRow.id,
     })
   } catch (error) {
+    if (error instanceof Error && error.message === 'Challenge not found or expired') {
+      return NextResponse.json(
+        { error: 'Invalid or expired authentication challenge' },
+        { status: 400 }
+      )
+    }
     console.error('WebAuthn authenticate finish error:', error)
     return NextResponse.json(
       { error: 'Failed to finish WebAuthn authentication' },
