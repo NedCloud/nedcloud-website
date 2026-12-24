@@ -1,13 +1,33 @@
+/* eslint-disable @next/next/no-img-element */
 import { Metadata } from 'next'
+import { prisma } from '@/lib/prisma'
 import { Header } from '@/components/layout/Header'
 import { Footer } from '@/components/layout/Footer'
+import { LinkedinIcon, GithubIcon } from '@/components/ui/BrandIcons'
+
+export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
   title: 'About | Nedcloud Solutions',
   description: 'Learn about Michel van Kessel and Nedcloud Solutions - 25+ years of IT expertise.',
 }
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const team = await prisma.teamMember.findMany({
+    where: { published: true },
+    orderBy: { order: 'asc' },
+    select: {
+      id: true,
+      name: true,
+      role: true,
+      bio: true,
+      image: true,
+      linkedin: true,
+      github: true,
+      twitter: true,
+    },
+  })
+
   return (
     <>
       <Header />
@@ -21,19 +41,89 @@ export default function AboutPage() {
               <h1 className="heading-xl text-white mt-4 mb-8">
                 Michel van Kessel
               </h1>
-              
-                <div className="prose prose-invert max-w-none">
+
+              <div className="prose prose-invert max-w-none">
                 <div className="glass-card p-8 mb-8">
                   <p className="text-gray-300 text-lg leading-relaxed">
-                    IT professional since 2000 with 25+ years across data centers, cloud, storage, servers, 
-                    and networking. CCIE Data Center #44197 certified (2014), Cisco Champion for 10 consecutive 
-                    years (2015-2025), Cisco Certified DevNet Associate, and certified in AI Solutions on 
+                    IT professional since 2000 with 25+ years across data centers, cloud, storage, servers,
+                    and networking. CCIE Data Center #44197 certified (2014), Cisco Champion for 10 consecutive
+                    years (2015-2025), Cisco Certified DevNet Associate, and certified in AI Solutions on
                     Cisco Infrastructure Essentials. TOGAF and CompTIA Security+ certified.
                   </p>
                   <p className="text-gray-300 text-lg leading-relaxed mt-4">
                     That foundation taught me how complex systems break, scale, and evolve. Now I&apos;m applying that expertise to the next paradigm shift: <strong className="text-white">Agentic AI for infrastructure and full-stack platforms</strong>.
                   </p>
                 </div>
+
+                {team.length > 0 && (
+                  <div className="mb-12">
+                    <h2 className="text-2xl font-bold text-white mt-12 mb-6">Team</h2>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 not-prose">
+                      {team.map((member) => (
+                        <div key={member.id} className="glass-card p-6 flex flex-col gap-4">
+                          <div className="flex items-center gap-4">
+                            {member.image ? (
+                              <img
+                                src={member.image}
+                                alt={member.name}
+                                className="w-16 h-16 rounded-full object-cover border border-dark-600"
+                              />
+                            ) : (
+                              <div className="w-16 h-16 rounded-full bg-gradient-to-br from-neon-blue to-neon-purple flex items-center justify-center shrink-0">
+                                <span className="text-white font-bold text-xl">
+                                  {member.name.charAt(0)}
+                                </span>
+                              </div>
+                            )}
+                            <div>
+                              <h3 className="text-lg font-semibold text-white">{member.name}</h3>
+                              <p className="text-sm text-neon-blue">{member.role}</p>
+                            </div>
+                          </div>
+                          {member.bio && (
+                            <p className="text-gray-300 text-sm leading-relaxed">{member.bio}</p>
+                          )}
+                          {(member.linkedin || member.github || member.twitter) && (
+                            <div className="flex items-center gap-3 mt-auto">
+                              {member.linkedin && (
+                                <a
+                                  href={member.linkedin}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-gray-400 hover:text-neon-blue transition-colors"
+                                  aria-label={`${member.name} on LinkedIn`}
+                                >
+                                  <LinkedinIcon size={18} />
+                                </a>
+                              )}
+                              {member.github && (
+                                <a
+                                  href={member.github}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-gray-400 hover:text-neon-blue transition-colors"
+                                  aria-label={`${member.name} on GitHub`}
+                                >
+                                  <GithubIcon size={18} />
+                                </a>
+                              )}
+                              {member.twitter && (
+                                <a
+                                  href={member.twitter}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-xs text-gray-400 hover:text-neon-blue transition-colors"
+                                >
+                                  X / Twitter
+                                </a>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 <h2 className="text-2xl font-bold text-white mt-12 mb-6">The Foundation</h2>
                 <div className="glass-card p-6 mb-6">
@@ -125,18 +215,18 @@ export default function AboutPage() {
                     <div className="flex justify-between items-start">
                       <div>
                         <h3 className="text-lg font-semibold text-neon-blue">Routz</h3>
-                        <p className="text-gray-400">IT Consulting & Infrastructure</p>
+                        <p className="text-gray-400">IT Consulting &amp; Infrastructure</p>
                       </div>
                       <span className="text-gray-500 text-sm">Netherlands</span>
                     </div>
                     <p className="text-gray-300 mt-2">
-                      Consulting for enterprise clients across various industries, specializing 
+                      Consulting for enterprise clients across various industries, specializing
                       in data center infrastructure, cloud migrations, and network architecture.
                     </p>
                   </div>
                 </div>
 
-                <h2 className="text-2xl font-bold text-white mt-12 mb-6">Skills & Expertise</h2>
+                <h2 className="text-2xl font-bold text-white mt-12 mb-6">Skills &amp; Expertise</h2>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                   {[
                     'CCIE Data Center',
@@ -195,8 +285,8 @@ export default function AboutPage() {
 
                 <h2 className="text-2xl font-bold text-white mt-8 mb-4">Current Focus</h2>
                 <p className="text-gray-300">
-                  Now expanding into Agentic AI and full-stack development, combining decades 
-                  of infrastructure expertise with modern AI capabilities to build intelligent 
+                  Now expanding into Agentic AI and full-stack development, combining decades
+                  of infrastructure expertise with modern AI capabilities to build intelligent
                   automation solutions.
                 </p>
               </div>

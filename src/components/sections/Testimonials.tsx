@@ -1,51 +1,21 @@
 /* eslint-disable @next/next/no-img-element */
-'use client'
-
-import { useEffect, useState } from 'react'
-import { motion } from 'motion/react'
 import { Quote, Star } from 'lucide-react'
+import { prisma } from '@/lib/prisma'
 
-interface Testimonial {
-  id: string
-  name: string
-  role: string | null
-  company: string | null
-  content: string
-  avatar: string | null
-  rating: number
-}
-
-export const Testimonials = () => {
-  const [testimonials, setTestimonials] = useState<Testimonial[]>([])
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    fetch('/api/testimonials', { cache: 'no-store' })
-      .then(res => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`)
-        return res.json()
-      })
-      .then(data => {
-        if (Array.isArray(data)) {
-          setTestimonials(data)
-        }
-        setLoading(false)
-      })
-      .catch(() => {
-        setTestimonials([])
-        setLoading(false)
-      })
-  }, [])
-
-  if (loading) {
-    return (
-      <section className="py-24 bg-dark-950">
-        <div className="container-custom section-padding text-center">
-          <p className="text-gray-400">Loading testimonials...</p>
-        </div>
-      </section>
-    )
-  }
+export async function Testimonials() {
+  const testimonials = await prisma.testimonial.findMany({
+    where: { approved: true, featured: true },
+    orderBy: { createdAt: 'desc' },
+    select: {
+      id: true,
+      name: true,
+      role: true,
+      company: true,
+      content: true,
+      avatar: true,
+      rating: true,
+    },
+  })
 
   if (testimonials.length === 0) {
     return null
@@ -54,13 +24,7 @@ export const Testimonials = () => {
   return (
     <section className="py-24 bg-dark-950">
       <div className="container-custom section-padding">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-          className="text-center mb-16"
-        >
+        <div className="text-center mb-16">
           <span className="text-neon-purple text-sm font-medium uppercase tracking-wider">
             Testimonials
           </span>
@@ -70,16 +34,12 @@ export const Testimonials = () => {
           <p className="text-gray-400 max-w-2xl mx-auto">
             Trusted by organizations across industries for infrastructure and AI solutions.
           </p>
-        </motion.div>
+        </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {testimonials.map((testimonial, index) => (
-            <motion.div
+          {testimonials.map((testimonial) => (
+            <div
               key={testimonial.id}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6, delay: index * 0.1 }}
               className="bg-dark-800/50 backdrop-blur-sm rounded-xl p-6 border border-dark-700/50"
             >
               <Quote className="w-8 h-8 text-neon-blue/30 mb-4" />
@@ -103,7 +63,8 @@ export const Testimonials = () => {
                 <div>
                   <div className="font-semibold text-white">{testimonial.name}</div>
                   <div className="text-sm text-gray-400">
-                    {testimonial.role}{testimonial.company && `, ${testimonial.company}`}
+                    {testimonial.role}
+                    {testimonial.company && `, ${testimonial.company}`}
                   </div>
                 </div>
               </div>
@@ -112,7 +73,7 @@ export const Testimonials = () => {
                   <Star key={i} className="w-4 h-4 text-yellow-500 fill-yellow-500" />
                 ))}
               </div>
-            </motion.div>
+            </div>
           ))}
         </div>
       </div>

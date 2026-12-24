@@ -124,6 +124,23 @@ export const contactStatusSchema = z.object({
   status: z.enum(['new', 'read', 'replied', 'archived']),
 })
 
+export const siteSettingsSchema = z.object({
+  siteName: z.string().trim().min(1, 'Site name is required').max(v.nameMaxLength),
+  siteTagline: z.string().max(v.titleMaxLength).nullable().optional(),
+  siteDescription: z.string().max(v.descriptionMaxLength).nullable().optional(),
+  email: z.string().email('Must be a valid email').max(v.emailMaxLength).or(z.literal('')).nullable().optional(),
+  phone: z.string().max(50).nullable().optional(),
+  address: z.string().max(v.titleMaxLength).nullable().optional(),
+  socialLinks: z
+    .object({
+      linkedin: optionalUrl,
+      github: optionalUrl,
+      twitter: optionalUrl,
+    })
+    .nullable()
+    .optional(),
+})
+
 export type ValidationResult<T> = 
   | { success: true; data: T }
   | { success: false; errors: string[] }

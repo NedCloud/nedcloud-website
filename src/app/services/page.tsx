@@ -3,6 +3,8 @@ import { Header } from '@/components/layout/Header'
 import { Footer } from '@/components/layout/Footer'
 import { Services as ServicesSection } from '@/components/sections/Services'
 
+export const dynamic = 'force-dynamic'
+
 export const metadata: Metadata = {
   title: 'Services | Nedcloud Solutions',
   description: 'Agentic AI, Infrastructure, Cloud, and Full-Stack Development services.',
@@ -15,7 +17,7 @@ export default function ServicesPage() {
       <main className="pt-20">
         <section className="py-24 mesh-background">
           <div className="container-custom section-padding">
-            <div className="text-center max-w-3xl mx-auto mb-16">
+            <div className="text-center max-w-3xl mx-auto">
               <span className="text-neon-blue text-sm font-medium uppercase tracking-wider">
                 Services
               </span>
@@ -29,7 +31,7 @@ export default function ServicesPage() {
             </div>
           </div>
         </section>
-        <ServicesSection />
+        <ServicesSection showHeader={false} />
       </main>
       <Footer />
     </>

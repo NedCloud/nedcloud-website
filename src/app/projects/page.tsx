@@ -3,6 +3,8 @@ import { Header } from '@/components/layout/Header'
 import { Footer } from '@/components/layout/Footer'
 import { Projects as ProjectsSection } from '@/components/sections/Projects'
 
+export const dynamic = 'force-dynamic'
+
 export const metadata: Metadata = {
   title: 'Projects | Nedcloud Solutions',
   description: 'Portfolio of infrastructure, AI, and development projects.',
@@ -15,12 +17,12 @@ export default function ProjectsPage() {
       <main className="pt-20">
         <section className="py-24 mesh-background">
           <div className="container-custom section-padding">
-            <div className="text-center max-w-3xl mx-auto mb-16">
+            <div className="text-center max-w-3xl mx-auto">
               <span className="text-neon-cyan text-sm font-medium uppercase tracking-wider">
                 Portfolio
               </span>
               <h1 className="heading-xl text-white mt-4 mb-6">
-                Featured Projects
+                Projects
               </h1>
               <p className="text-gray-400 text-lg">
                 A selection of projects showcasing expertise in AI, infrastructure, and development.
@@ -28,7 +30,7 @@ export default function ProjectsPage() {
             </div>
           </div>
         </section>
-        <ProjectsSection />
+        <ProjectsSection showHeader={false} />
       </main>
       <Footer />
     </>

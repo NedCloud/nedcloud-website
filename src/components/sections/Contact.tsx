@@ -6,7 +6,15 @@ import { Mail, User, Building, Send } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 
-export const Contact = () => {
+interface ContactProps {
+  contactEmail?: string | null
+  contactLocation?: string | null
+}
+
+export const Contact = ({
+  contactEmail = 'info@nedcloudsolutions.nl',
+  contactLocation = 'Netherlands',
+}: ContactProps = {}) => {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isSubmitted, setIsSubmitted] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -76,18 +84,22 @@ export const Contact = () => {
             </p>
             
             <div className="space-y-4">
-              <div className="flex items-center gap-4 text-gray-300">
-                <div className="w-10 h-10 rounded-lg bg-dark-700 flex items-center justify-center text-neon-blue">
-                  <Mail size={20} />
+              {contactEmail && (
+                <div className="flex items-center gap-4 text-gray-300">
+                  <div className="w-10 h-10 rounded-lg bg-dark-700 flex items-center justify-center text-neon-blue">
+                    <Mail size={20} />
+                  </div>
+                  <span>{contactEmail}</span>
                 </div>
-                <span>info@nedcloudsolutions.nl</span>
-              </div>
-              <div className="flex items-center gap-4 text-gray-300">
-                <div className="w-10 h-10 rounded-lg bg-dark-700 flex items-center justify-center text-neon-blue">
-                  <Building size={20} />
+              )}
+              {contactLocation && (
+                <div className="flex items-center gap-4 text-gray-300">
+                  <div className="w-10 h-10 rounded-lg bg-dark-700 flex items-center justify-center text-neon-blue">
+                    <Building size={20} />
+                  </div>
+                  <span>{contactLocation}</span>
                 </div>
-                <span>Netherlands</span>
-              </div>
+              )}
             </div>
           </motion.div>
 

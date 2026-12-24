@@ -1,31 +1,40 @@
-'use client'
-
 import Link from 'next/link'
 import { Mail } from 'lucide-react'
+import { prisma } from '@/lib/prisma'
+import { getSiteSettings } from '@/lib/site-settings'
 import { LinkedinIcon, GithubIcon } from '@/components/ui/BrandIcons'
 
-const footerLinks = {
-  services: [
-    { href: '/services/agentic-ai', label: 'Agentic AI' },
-    { href: '/services/infrastructure', label: 'Infrastructure' },
-    { href: '/services/cloud', label: 'Cloud & DevOps' },
-    { href: '/services/fullstack', label: 'Full-Stack' },
-  ],
-  company: [
-    { href: '/about', label: 'About' },
-    { href: '/projects', label: 'Projects' },
-    { href: '/blog', label: 'Blog' },
-    { href: '/contact', label: 'Contact' },
-  ],
-}
-
-const socialLinks = [
-  { href: 'https://www.linkedin.com/in/michelvankessel', icon: LinkedinIcon, label: 'LinkedIn' },
-  { href: 'https://github.com/NedCloud', icon: GithubIcon, label: 'GitHub' },
-  { href: 'mailto:info@nedcloudsolutions.nl', icon: Mail, label: 'Email' },
+const companyLinks = [
+  { href: '/about', label: 'About' },
+  { href: '/projects', label: 'Projects' },
+  { href: '/blog', label: 'Blog' },
+  { href: '/contact', label: 'Contact' },
 ]
 
-export const Footer = () => {
+export async function Footer() {
+  const [settings, services] = await Promise.all([
+    getSiteSettings(),
+    prisma.service
+      .findMany({
+        where: { published: true },
+        orderBy: { order: 'asc' },
+        select: { slug: true, title: true },
+      })
+      .catch(() => []),
+  ])
+
+  const socialItems = [
+    settings.socialLinks?.linkedin
+      ? { href: settings.socialLinks.linkedin, icon: LinkedinIcon, label: 'LinkedIn' }
+      : null,
+    settings.socialLinks?.github
+      ? { href: settings.socialLinks.github, icon: GithubIcon, label: 'GitHub' }
+      : null,
+    settings.email
+      ? { href: `mailto:${settings.email}`, icon: Mail, label: 'Email' }
+      : null,
+  ].filter((item): item is NonNullable<typeof item> => item !== null)
+
   return (
     <footer className="bg-dark-950 border-t border-dark-700/50">
       <div className="container-custom section-padding !py-16">
@@ -33,42 +42,46 @@ export const Footer = () => {
           <div className="col-span-1 md:col-span-2">
             <Link href="/" className="flex items-center gap-2 mb-4">
               <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-neon-blue to-neon-purple flex items-center justify-center">
-                <span className="text-white font-bold text-xl">N</span>
+                <span className="text-white font-bold text-xl">
+                  {settings.siteName.charAt(0)}
+                </span>
               </div>
               <span className="text-xl font-bold text-white">
-                Nedcloud Solutions
+                {settings.siteName}
               </span>
             </Link>
             <p className="text-gray-400 mb-6 max-w-md">
-              Expert consulting in Agentic AI, Infrastructure, and Full-Stack Development.
-              25+ years of experience transforming businesses with technology.
+              {settings.siteDescription ||
+                'Expert consulting in Agentic AI, Infrastructure, and Full-Stack Development.'}
             </p>
-            <div className="flex items-center gap-4">
-              {socialLinks.map((link) => (
-                <a
-                  key={link.label}
-                  href={link.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-10 h-10 rounded-lg bg-dark-800 flex items-center justify-center text-gray-400 hover:text-neon-blue hover:bg-dark-700 transition-all"
-                  aria-label={link.label}
-                >
-                  <link.icon size={20} />
-                </a>
-              ))}
-            </div>
+            {socialItems.length > 0 && (
+              <div className="flex items-center gap-4">
+                {socialItems.map((link) => (
+                  <a
+                    key={link.label}
+                    href={link.href}
+                    target={link.href.startsWith('http') ? '_blank' : undefined}
+                    rel={link.href.startsWith('http') ? 'noopener noreferrer' : undefined}
+                    className="w-10 h-10 rounded-lg bg-dark-800 flex items-center justify-center text-gray-400 hover:text-neon-blue hover:bg-dark-700 transition-all"
+                    aria-label={link.label}
+                  >
+                    <link.icon size={20} />
+                  </a>
+                ))}
+              </div>
+            )}
           </div>
 
           <div>
             <h4 className="text-white font-semibold mb-4">Services</h4>
             <ul className="space-y-2">
-              {footerLinks.services.map((link) => (
-                <li key={link.href}>
+              {services.map((service) => (
+                <li key={service.slug}>
                   <Link
-                    href={link.href}
+                    href={`/services/${service.slug}`}
                     className="text-gray-400 hover:text-white transition-colors"
                   >
-                    {link.label}
+                    {service.title}
                   </Link>
                 </li>
               ))}
@@ -78,7 +91,7 @@ export const Footer = () => {
           <div>
             <h4 className="text-white font-semibold mb-4">Company</h4>
             <ul className="space-y-2">
-              {footerLinks.company.map((link) => (
+              {companyLinks.map((link) => (
                 <li key={link.href}>
                   <Link
                     href={link.href}
@@ -94,7 +107,7 @@ export const Footer = () => {
 
         <div className="mt-12 pt-8 border-t border-dark-700/50 flex flex-col md:flex-row items-center justify-between gap-4">
           <p className="text-gray-500 text-sm" suppressHydrationWarning>
-            &copy; {new Date().getFullYear()} Nedcloud Solutions. All rights reserved.
+            &copy; {new Date().getFullYear()} {settings.siteName}. All rights reserved.
           </p>
           <div className="flex items-center gap-6 text-sm text-gray-500">
             <Link href="/privacy" className="hover:text-gray-400 transition-colors">

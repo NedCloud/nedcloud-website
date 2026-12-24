@@ -4,6 +4,8 @@ import { Footer } from '@/components/layout/Footer'
 import { ArrowLeft } from 'lucide-react'
 import Link from 'next/link'
 
+export const dynamic = 'force-dynamic'
+
 export const metadata: Metadata = {
   title: 'Terms of Service | Nedcloud Solutions',
   description: 'Terms of service for Nedcloud Solutions - Terms and conditions governing the use of our services.',

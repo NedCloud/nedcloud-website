@@ -5,17 +5,25 @@ import { Services } from '@/components/sections/Services'
 import { Projects } from '@/components/sections/Projects'
 import { Testimonials } from '@/components/sections/Testimonials'
 import { Contact } from '@/components/sections/Contact'
+import { getSiteSettings } from '@/lib/site-settings'
 
-export default function HomePage() {
+export const dynamic = 'force-dynamic'
+
+export default async function HomePage() {
+  const settings = await getSiteSettings()
+
   return (
     <>
       <Header />
       <main>
         <Hero />
         <Services />
-        <Projects />
+        <Projects limit={3} />
         <Testimonials />
-        <Contact />
+        <Contact
+          contactEmail={settings.email}
+          contactLocation={settings.address}
+        />
       </main>
       <Footer />
     </>

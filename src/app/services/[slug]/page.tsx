@@ -7,6 +7,7 @@ import { ArrowRight, Check, Cpu, Server, Cloud, Code } from 'lucide-react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/Button'
 import { sanitizeHtml } from '@/lib/sanitize'
+import { getSiteSettings } from '@/lib/site-settings'
 
 export const dynamic = 'force-dynamic'
 
@@ -23,16 +24,19 @@ interface ServicePageProps {
 
 export async function generateMetadata({ params }: ServicePageProps): Promise<Metadata> {
   const { slug } = await params
-  const service = await prisma.service.findUnique({
-    where: { slug },
-  })
+  const [service, settings] = await Promise.all([
+    prisma.service.findUnique({
+      where: { slug },
+    }),
+    getSiteSettings(),
+  ])
 
   if (!service) {
     return { title: 'Service Not Found' }
   }
 
   return {
-    title: `${service.title} | Nedcloud Solutions`,
+    title: `${service.title} | ${settings.siteName}`,
     description: service.description,
   }
 }

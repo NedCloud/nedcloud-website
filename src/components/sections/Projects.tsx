@@ -1,102 +1,109 @@
-'use client'
-
-import { motion } from 'motion/react'
+/* eslint-disable @next/next/no-img-element */
+import Link from 'next/link'
+import { ArrowRight } from 'lucide-react'
+import { prisma } from '@/lib/prisma'
 import { Card } from '@/components/ui/Card'
 
-const projects = [
-  {
-    title: 'Agentic Workflow Automation',
-    description: 'Multi-agent system for automated business process orchestration with real-time decision making.',
-    technologies: ['Python', 'LangChain', 'OpenAI', 'FastAPI'],
-    image: null,
-    featured: true,
-  },
-  {
-    title: 'Enterprise Data Center Migration',
-    description: 'Led the migration of enterprise data centers with zero downtime using Cisco ACI and virtualization technologies.',
-    technologies: ['Cisco ACI', 'VMware', 'NetApp', 'F5'],
-    image: null,
-    featured: true,
-  },
-  {
-    title: 'Cloud-Native Application Platform',
-    description: 'Built a scalable microservices platform with Kubernetes, enabling rapid deployment and auto-scaling.',
-    technologies: ['Kubernetes', 'Docker', 'Terraform', 'AWS'],
-    image: null,
-    featured: true,
-  },
-]
-
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: { staggerChildren: 0.1 },
-  },
+interface ProjectsProps {
+  limit?: number
+  showHeader?: boolean
 }
 
-const itemVariants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: { opacity: 1, y: 0 },
-}
+export async function Projects({ limit, showHeader = true }: ProjectsProps = {}) {
+  const projects = await prisma.project.findMany({
+    where: { published: true },
+    orderBy: [{ featured: 'desc' }, { createdAt: 'desc' }],
+    take: limit,
+    select: {
+      id: true,
+      title: true,
+      slug: true,
+      description: true,
+      image: true,
+      technologies: true,
+      featured: true,
+    },
+  })
 
-export const Projects = () => {
   return (
     <section className="py-24 bg-dark-900">
       <div className="container-custom section-padding">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-          className="text-center mb-16"
-        >
-          <span className="text-neon-cyan text-sm font-medium uppercase tracking-wider">
-            Portfolio
-          </span>
-          <h2 className="heading-lg text-white mt-4 mb-6">
-            Featured Projects
-          </h2>
-          <p className="text-gray-400 max-w-2xl mx-auto">
-            A selection of projects showcasing expertise in AI, infrastructure, and development.
-          </p>
-        </motion.div>
+        {showHeader && (
+          <div className="text-center mb-16">
+            <span className="text-neon-cyan text-sm font-medium uppercase tracking-wider">
+              Portfolio
+            </span>
+            <h2 className="heading-lg text-white mt-4 mb-6">
+              Featured Projects
+            </h2>
+            <p className="text-gray-400 max-w-2xl mx-auto">
+              A selection of projects showcasing expertise in AI, infrastructure, and development.
+            </p>
+          </div>
+        )}
 
-        <motion.div
-          variants={containerVariants}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true }}
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
-        >
-          {projects.map((project, index) => (
-            <motion.div key={index} variants={itemVariants}>
-              <Card className="h-full flex flex-col">
-                <div className="aspect-video bg-dark-700 rounded-lg mb-4 overflow-hidden">
-                  <div className="w-full h-full bg-gradient-to-br from-neon-blue/20 to-neon-purple/20 flex items-center justify-center">
-                    <span className="text-gray-500 text-sm">Project Preview</span>
+        {projects.length === 0 ? (
+          <div className="glass-card p-12 text-center max-w-2xl mx-auto">
+            <p className="text-gray-400">
+              No published projects yet. Add and publish projects in the admin panel to showcase them here.
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {projects.map((project) => (
+              <Link key={project.id} href={`/projects/${project.slug}`} className="group">
+                <Card className="h-full flex flex-col cursor-pointer">
+                  <div className="aspect-video bg-dark-700 rounded-lg mb-4 overflow-hidden">
+                    {project.image ? (
+                      <img
+                        src={project.image}
+                        alt={project.title}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                    ) : (
+                      <div className="w-full h-full bg-gradient-to-br from-neon-blue/20 to-neon-purple/20 flex items-center justify-center">
+                        <span className="text-gray-300 text-sm font-medium px-4 text-center">
+                          {project.title}
+                        </span>
+                      </div>
+                    )}
                   </div>
-                </div>
-                <h3 className="text-lg font-semibold text-white mb-2">
-                  {project.title}
-                </h3>
-                <p className="text-gray-400 text-sm flex-1 mb-4">
-                  {project.description}
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {project.technologies.map((tech) => (
-                    <span
-                      key={tech}
-                      className="px-2 py-1 text-xs rounded bg-dark-700 text-gray-300"
-                    >
-                      {tech}
-                    </span>
-                  ))}
-                </div>
-              </Card>
-            </motion.div>
-          ))}
-        </motion.div>
+                  <h3 className="text-lg font-semibold text-white mb-2 group-hover:text-neon-cyan transition-colors flex items-center gap-2">
+                    <span className="flex-1">{project.title}</span>
+                    <ArrowRight className="w-4 h-4 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all shrink-0" />
+                  </h3>
+                  <p className="text-gray-400 text-sm flex-1 mb-4">
+                    {project.description}
+                  </p>
+                  {project.technologies.length > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                      {project.technologies.map((tech) => (
+                        <span
+                          key={tech}
+                          className="px-2 py-1 text-xs rounded bg-dark-700 text-gray-300"
+                        >
+                          {tech}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </Card>
+              </Link>
+            ))}
+          </div>
+        )}
+
+        {limit && projects.length > 0 && (
+          <div className="text-center mt-12">
+            <Link
+              href="/projects"
+              className="inline-flex items-center gap-2 text-neon-cyan hover:text-white transition-colors font-medium"
+            >
+              View all projects
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+        )}
       </div>
     </section>
   )

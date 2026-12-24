@@ -1,11 +1,12 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
-import { Key, User, Save, Shield, ShieldCheck, ShieldOff, Copy, Check, Trash2 } from 'lucide-react'
+import { Key, User, Save, Shield, ShieldCheck, ShieldOff, Copy, Check, Trash2, Globe } from 'lucide-react'
 import QRCode from 'qrcode'
 import { authClient } from '@/lib/auth-client'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
+import type { PublicSiteSettings } from '@/lib/site-settings'
 
 interface PasskeyItem {
   id: string
@@ -20,11 +21,25 @@ interface PasskeyItem {
 export function SettingsManager({
   initialUser,
   initialTwoFactorEnabled,
+  initialSiteSettings,
 }: {
   initialUser: { name: string | null; email: string }
   initialTwoFactorEnabled: boolean
+  initialSiteSettings?: PublicSiteSettings | null
 }) {
   const [user, setUser] = useState(initialUser)
+  const [siteSettings, setSiteSettings] = useState({
+    siteName: initialSiteSettings?.siteName ?? '',
+    siteTagline: initialSiteSettings?.siteTagline ?? '',
+    siteDescription: initialSiteSettings?.siteDescription ?? '',
+    email: initialSiteSettings?.email ?? '',
+    phone: initialSiteSettings?.phone ?? '',
+    address: initialSiteSettings?.address ?? '',
+    linkedin: initialSiteSettings?.socialLinks?.linkedin ?? '',
+    github: initialSiteSettings?.socialLinks?.github ?? '',
+    twitter: initialSiteSettings?.socialLinks?.twitter ?? '',
+  })
+  const [isSavingSite, setIsSavingSite] = useState(false)
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -285,6 +300,43 @@ export function SettingsManager({
     })
   }
 
+  const handleSaveSiteSettings = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setIsSavingSite(true)
+    setMessage(null)
+
+    try {
+      const response = await fetch('/api/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          siteName: siteSettings.siteName,
+          siteTagline: siteSettings.siteTagline || null,
+          siteDescription: siteSettings.siteDescription || null,
+          email: siteSettings.email || null,
+          phone: siteSettings.phone || null,
+          address: siteSettings.address || null,
+          socialLinks: {
+            linkedin: siteSettings.linkedin || null,
+            github: siteSettings.github || null,
+            twitter: siteSettings.twitter || null,
+          },
+        }),
+      })
+
+      if (response.ok) {
+        setMessage({ type: 'success', text: 'Site settings saved! Public pages updated.' })
+      } else {
+        const data = await response.json().catch(() => ({}))
+        setMessage({ type: 'error', text: data.error || 'Failed to save site settings' })
+      }
+    } catch {
+      setMessage({ type: 'error', text: 'Failed to save site settings' })
+    } finally {
+      setIsSavingSite(false)
+    }
+  }
+
   return (
     <div className="space-y-8">
       <h1 className="text-2xl font-bold text-white">Settings</h1>
@@ -298,6 +350,95 @@ export function SettingsManager({
           }`}
         >
           {message.text}
+        </div>
+      )}
+
+      {initialSiteSettings && (
+        <div className="bg-dark-800/50 backdrop-blur-sm rounded-xl border border-dark-700/50 p-6">
+          <h2 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+            <Globe size={20} />
+            Site Settings
+          </h2>
+
+          <form onSubmit={handleSaveSiteSettings} className="space-y-4 max-w-2xl">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <Input
+                label="Site Name"
+                value={siteSettings.siteName}
+                onChange={(e) => setSiteSettings({ ...siteSettings, siteName: e.target.value })}
+                placeholder="Nedcloud Solutions"
+                required
+              />
+              <Input
+                label="Tagline"
+                value={siteSettings.siteTagline}
+                onChange={(e) => setSiteSettings({ ...siteSettings, siteTagline: e.target.value })}
+                placeholder="Agentic AI & Infrastructure Consulting"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-300 mb-2">
+                Site Description
+              </label>
+              <textarea
+                value={siteSettings.siteDescription}
+                onChange={(e) =>
+                  setSiteSettings({ ...siteSettings, siteDescription: e.target.value })
+                }
+                rows={3}
+                className="w-full px-4 py-3 bg-dark-800/50 border border-dark-600 rounded-lg text-gray-100 placeholder:text-gray-500 focus:outline-none focus:border-neon-blue focus:ring-1 focus:ring-neon-blue/50 transition-all resize-none"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <Input
+                label="Contact Email"
+                type="email"
+                value={siteSettings.email}
+                onChange={(e) => setSiteSettings({ ...siteSettings, email: e.target.value })}
+                placeholder="info@nedcloudsolutions.nl"
+              />
+              <Input
+                label="Phone"
+                value={siteSettings.phone}
+                onChange={(e) => setSiteSettings({ ...siteSettings, phone: e.target.value })}
+                placeholder="+31 ..."
+              />
+              <Input
+                label="Location"
+                value={siteSettings.address}
+                onChange={(e) => setSiteSettings({ ...siteSettings, address: e.target.value })}
+                placeholder="Netherlands"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <Input
+                label="LinkedIn URL"
+                value={siteSettings.linkedin}
+                onChange={(e) => setSiteSettings({ ...siteSettings, linkedin: e.target.value })}
+                placeholder="https://www.linkedin.com/in/..."
+              />
+              <Input
+                label="GitHub URL"
+                value={siteSettings.github}
+                onChange={(e) => setSiteSettings({ ...siteSettings, github: e.target.value })}
+                placeholder="https://github.com/..."
+              />
+              <Input
+                label="Twitter / X URL"
+                value={siteSettings.twitter}
+                onChange={(e) => setSiteSettings({ ...siteSettings, twitter: e.target.value })}
+                placeholder="https://x.com/..."
+              />
+            </div>
+
+            <Button type="submit" variant="primary" isLoading={isSavingSite}>
+              <Save size={16} className="mr-2" />
+              Save Site Settings
+            </Button>
+          </form>
         </div>
       )}
 
