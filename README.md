@@ -1,19 +1,19 @@
 # Nedcloud Solutions Website
 
-A modern, full-stack website for Nedcloud Solutions — Agentic AI & Infrastructure Consulting.
+A full-stack marketing website and CMS for Nedcloud Solutions — Agentic AI & Infrastructure Consulting.
 
 ## Tech Stack
 
 | Category | Technology |
 |----------|------------|
-| Framework | Next.js 16 (App Router) |
+| Framework | Next.js 16.5 (App Router, Turbopack) |
 | Language | TypeScript 6 |
-| Styling | Tailwind CSS v4 (custom dark theme via `@theme`) |
-| Database | PostgreSQL 16 |
-| ORM | Prisma 7 (driver adapter) |
-| Authentication | NextAuth.js v5 |
-| Animations | Framer Motion |
-| Deployment | Docker (multi-stage build) |
+| Styling | Tailwind CSS v4 |
+| Database | PostgreSQL 19 |
+| ORM | Prisma 7 (PostgreSQL driver adapter) |
+| Authentication | Better Auth 1.7 (`twoFactor`, `@better-auth/passkey`) |
+| Animations | Motion 15 (`motion/react`) |
+| Deployment | Docker (multi-stage build, Node.js 26) |
 
 ## Features
 
@@ -21,10 +21,8 @@ A modern, full-stack website for Nedcloud Solutions — Agentic AI & Infrastruct
 - Responsive design (mobile-first)
 - CMS for content management (services, projects, blog, testimonials, team)
 - Contact form with submission tracking
-- Admin dashboard with authentication
-- Two-Factor Authentication (2FA) with TOTP
-- Docker deployment ready
-- Security: NextAuth v5, 2FA, rate limiting, Zod validation, DOMPurify XSS prevention, security headers
+- Admin dashboard powered by Better Auth (email/password, TOTP 2FA, backup codes, passkeys/WebAuthn)
+- Security: Better Auth DB-backed sessions & rate limiting, Zod validation, DOMPurify XSS prevention, security headers, security event logging
 
 ---
 
@@ -34,8 +32,8 @@ A modern, full-stack website for Nedcloud Solutions — Agentic AI & Infrastruct
 
 | Tool | Version | Purpose |
 |------|---------|---------|
-| Node.js | 20+ | JavaScript runtime |
-| npm | 10+ | Package manager |
+| Node.js | 26+ | JavaScript runtime (Active LTS) |
+| npm | 11+ | Package manager |
 | Docker | 24+ | Container runtime (for PostgreSQL) |
 | Docker Compose | 2+ | Multi-container orchestration |
 
@@ -53,11 +51,9 @@ A modern, full-stack website for Nedcloud Solutions — Agentic AI & Infrastruct
    cp .env.local.example .env.local
    ```
 
-   Edit `.env.local` — see the file for documentation of all variables and deployment notes.
-
    Generate secrets:
    ```bash
-   openssl rand -base64 32   # NEXTAUTH_SECRET
+   openssl rand -base64 32   # BETTER_AUTH_SECRET
    openssl rand -base64 16   # DB_PASSWORD, ADMIN_PASSWORD
    ```
 
@@ -108,21 +104,9 @@ npm run lint             # Run ESLint
 npm run prisma:generate  # Generate Prisma client
 npm run prisma:migrate   # Run migrations
 npm run prisma:studio    # Open Prisma Studio GUI
-npm run prisma:seed      # Seed database
+npm run prisma:seed      # Seed database (also rotates ADMIN_PASSWORD)
 npm run db:push          # Push schema changes (no migrations)
-```
-
-### Docker
-
-```bash
-# Development
-docker compose -f docker-compose.dev.yml up -d      # Start database
-docker compose -f docker-compose.dev.yml down       # Stop database
-
-# Production
-docker compose --profile migrate run --rm migrate   # Run migrations (one-off)
-docker compose up -d                                # Build and start
-docker compose down                                 # Stop
+npm run test:e2e         # Run Playwright E2E tests
 ```
 
 ---
@@ -131,50 +115,51 @@ docker compose down                                 # Stop
 
 ```
 src/
-├── app/                    # App Router (pages, layouts, API routes)
-│   ├── admin/(dashboard)/  # Protected admin area
-│   ├── admin/login/         # Login page with 2FA
-│   ├── api/                 # REST endpoints
-│   │   ├── 2fa/             # 2FA setup/verify/disable/login/status
-│   │   ├── auth/[...all]/   # NextAuth handlers
-│   │   ├── blog/[id]/       # Blog CRUD
-│   │   ├── contact/[id]/    # Contact submissions CRUD
-│   │   ├── health/          # Health check
-│   │   ├── projects/[id]/   # Projects CRUD
-│   │   ├── services/[id]/   # Services CRUD
-│   │   ├── team/[id]/       # Team CRUD
-│   │   ├── testimonials/[id]/ # Testimonials CRUD
-│   │   └── user/            # User profile & password
-│   └── services/[slug]/    # Service detail page
+├── app/                      # App Router (pages, layouts, API routes)
+│   ├── admin/(dashboard)/    # Protected admin area
+│   ├── admin/login/          # Login page (password + Passkey sign-in)
+│   ├── admin/verify-2fa/     # TOTP & backup code verification page
+│   ├── api/
+│   │   ├── auth/[...all]/    # Better Auth catch-all handler
+│   │   ├── blog/[id?]/       # Blog CRUD
+│   │   ├── contact/[id?]/    # Contact submissions CRUD
+│   │   ├── health/           # Health check
+│   │   ├── projects/[id?]/   # Projects CRUD
+│   │   ├── services/[id?]/   # Services CRUD
+│   │   ├── team/[id?]/       # Team CRUD
+│   │   ├── test/             # Dev-only helpers
+│   │   ├── testimonials/[id?]/ # Testimonials CRUD
+│   │   └── user/             # User profile update
+│   └── services/[slug]/      # Service detail page
 ├── components/
-│   ├── admin/               # CRUD managers for CMS
-│   ├── layout/              # Header, Footer
-│   ├── sections/            # Homepage sections (Hero, Services, Projects...)
-│   └── ui/                  # Button, Card, Input, BrandIcons
+│   ├── admin/                # CRUD managers for CMS
+│   ├── layout/               # Header, Footer
+│   ├── sections/             # Homepage sections (Hero, Services, Projects...)
+│   └── ui/                   # Button, Card, Input, BrandIcons
 ├── lib/
-│   ├── auth.ts              # NextAuth v5 config
-│   ├── prisma.ts            # Prisma client singleton (driver adapter)
-│   ├── sanitize.ts          # DOMPurify HTML sanitization
-│   ├── security-logger.ts   # Security event logging
-│   ├── rateLimit.ts         # Rate limiting middleware
-│   ├── security.config.ts   # Central security configuration
-│   ├── totp.ts              # TOTP utilities for 2FA
-│   ├── utils.ts             # Utility functions (cn, etc.)
-│   └── validations.ts       # Zod input validation schemas
-├── proxy.ts                 # Middleware for admin route protection
-└── types/                   # TypeScript declarations
+│   ├── auth.ts               # Better Auth server config
+│   ├── auth-client.ts        # Better Auth React client
+│   ├── auth-session.ts       # Server/Request session helpers
+│   ├── prisma.ts             # Prisma client singleton (driver adapter)
+│   ├── sanitize.ts           # DOMPurify HTML sanitization
+│   ├── security-logger.ts    # Security event logging
+│   ├── rateLimit.ts          # Rate limiting for CMS API routes
+│   ├── request.ts            # Proxy-aware client IP/UA helpers
+│   ├── security.config.ts    # Central security configuration
+│   ├── utils.ts              # Utility functions (cn, etc.)
+│   └── validations.ts        # Zod input validation schemas
+└── proxy.ts                  # Optimistic cookie check for /admin/*
 
 prisma/
-├── schema.prisma           # Database models
-├── seed.ts                 # Seed data
-└── migrations/             # Migration history
+├── schema.prisma             # Database models (Better Auth + CMS)
+├── seed.ts                   # Seed data + admin credential provisioning
+└── migrations/               # Migration history
 
-prisma.config.ts            # Prisma v7 configuration
-postcss.config.mjs          # PostCSS (Tailwind v4 plugin)
-next.config.ts              # Next.js configuration
-Dockerfile                  # Multi-stage production build (Node 24)
-docker-compose.yml          # Production deployment
-docker-compose.dev.yml      # Development database
+prisma.config.ts              # Prisma v7 configuration
+next.config.ts                # Next.js configuration
+Dockerfile                    # Multi-stage production build (Node 26)
+docker-compose.yml            # Production deployment (PG 19 + app + migrate profile)
+docker-compose.dev.yml        # Development database (PG 19)
 ```
 
 ---
@@ -187,15 +172,18 @@ See `.env.local.example` for full documentation.
 |----------|----------|-------------|
 | `DATABASE_URL` | Yes | PostgreSQL connection string |
 | `DB_USER` | Yes | Database user (used by Docker Compose) |
-| `DB_PASSWORD` | Yes | Database password |
+| `DB_PASSWORD` | Yes | Database password (required by Compose) |
 | `DB_NAME` | Yes | Database name |
-| `DB_PORT` | No | Database port (default: 5432) |
-| `NEXTAUTH_SECRET` | Yes | JWT encryption secret |
-| `NEXTAUTH_URL` | Yes | Application base URL |
+| `DB_PORT` | No | Database port (default: 5432, dev only) |
+| `APP_BIND_IP` | No | Host bind IP for app port (default: `127.0.0.1`) |
+| `APP_PORT` | No | Host port for app (default: `3000`) |
+| `BETTER_AUTH_SECRET` | Yes | Better Auth encryption/signing secret |
+| `BETTER_AUTH_URL` | Yes | Application base URL (e.g. `https://www.nedcloudsolutions.nl`) |
+| `WEBAUTHN_RP_ID` | Prod | Relying party domain (no scheme/port) |
+| `WEBAUTHN_RP_NAME` | No | Passkey display name |
+| `WEBAUTHN_ORIGIN` | Prod | Exact origin URL (e.g. `https://www.nedcloudsolutions.nl`) |
 | `ADMIN_EMAIL` | Seeding | Admin email for initial seed |
-| `ADMIN_PASSWORD` | Seeding | Admin password for initial seed |
-
-**Note:** For Docker Compose production, change `DATABASE_URL` host from `localhost` to `postgres`.
+| `ADMIN_PASSWORD` | Seeding | Admin password for initial seed / rotation |
 
 ---
 
@@ -203,39 +191,33 @@ See `.env.local.example` for full documentation.
 
 ### Authentication
 
-- NextAuth v5 with credentials provider
-- Passwords hashed with bcrypt (12 rounds)
-- JWT sessions with role-based access (ADMIN/EDITOR)
-- Middleware protection for all `/admin/*` routes
+- **Better Auth 1.7** with Prisma PostgreSQL adapter and database-backed sessions
+- Public self-signup disabled (`disableSignUp: true`); accounts are provisioned via seed or `scripts/set-user-password.ts`
+- Role-based access control (`ADMIN` / `EDITOR`) via `requireRole()`
+- Passwords hashed with Better Auth's built-in `scrypt` (`better-auth/crypto`)
+- Admin pages validated server-side via `getServerSession()` (plus optimistic cookie check in `src/proxy.ts` and server-side redirects in `/admin/login` and `/admin/verify-2fa` layouts)
 
-### Two-Factor Authentication (2FA)
+### Two-Factor Authentication & Passkeys
 
-TOTP-based 2FA for admin accounts (Google Authenticator, Authy, 1Password compatible).
+Handled natively under `/api/auth/[...all]`:
 
-| Endpoint | Purpose |
-|----------|---------|
-| `/api/2fa/setup` | Generate TOTP secret and QR code |
-| `/api/2fa/verify` | Verify setup code and enable 2FA |
-| `/api/2fa/disable` | Disable 2FA (requires verification) |
-| `/api/2fa/status` | Check if 2FA is enabled |
-| `/api/2fa/login` | Verify 2FA during login flow |
+- **TOTP 2FA (`twoFactor` plugin):** enable/disable require password confirmation, encrypted secrets at rest, single-use backup codes, DB-backed failed-attempt lockout
+- **Passkeys (`@better-auth/passkey` plugin):** phishing-resistant WebAuthn registration and passwordless sign-in
+- **Admin recovery:** `USER_EMAIL=... USER_PASSWORD=... [RESET_2FA=true] npx tsx scripts/set-user-password.ts`
 
 ### Rate Limiting
 
-Configured in `src/lib/security.config.ts`:
-
-| Route Type | Limit | Window |
-|------------|-------|--------|
-| API routes | 100 requests | 60 seconds |
-| Auth routes | 10 requests | 60 seconds |
+- **Auth routes (`/api/auth/*`):** Better Auth database-backed limiter (`rate_limits` table) — 10/min on sign-in, 2FA, and password change; 20/min on passkey endpoints
+- **CMS API routes:** `src/lib/rateLimit.ts` (100 requests/60s per IP, reading `X-Real-IP` first)
 
 ### Other Security Measures
 
-- **Input validation**: Zod schemas for all API inputs (`src/lib/validations.ts`)
-- **XSS prevention**: DOMPurify sanitizes all HTML content
-- **Security headers**: CSP, HSTS, X-Frame-Options, X-Content-Type-Options (via `next.config.ts`)
-- **Security logging**: Events logged to `logs/security.log` with severity levels
-- **Backup**: Automated database backups with 7-day retention (`scripts/backup.sh`)
+- **Input validation:** Zod schemas for CMS API routes (`src/lib/validations.ts`)
+- **Draft protection:** `GET /api/{blog,projects,services,team,testimonials}/[id]` returns `404` for unpublished/unapproved items unless authenticated as `ADMIN`/`EDITOR`
+- **XSS prevention:** DOMPurify (`isomorphic-dompurify` v4) sanitizes rendered HTML
+- **Security headers:** CSP, HSTS, X-Frame-Options, X-Content-Type-Options (`next.config.ts`)
+- **Security logging:** Events logged to `logs/security.log` (`SECURITY_LOG_DIR`)
+- **Backup:** Automated database backups with 7-day retention (`scripts/backup.sh`)
 
 ---
 
@@ -243,8 +225,14 @@ Configured in `src/lib/security.config.ts`:
 
 | Model | Description |
 |-------|-------------|
-| `User` | Admin users with role (ADMIN/EDITOR) and 2FA fields |
-| `Service` | Services offered (Agentic AI, Infrastructure, Cloud, Full-Stack) |
+| `User` | Users with role (`ADMIN`/`EDITOR`) and `twoFactorEnabled` |
+| `Session` | Better Auth database sessions |
+| `Account` | Better Auth accounts (stores credential password hash) |
+| `Verification` | Better Auth verification/challenge records |
+| `TwoFactor` | Encrypted TOTP secrets, backup codes, and lockout counters |
+| `Passkey` | Registered WebAuthn/passkey credentials |
+| `RateLimit` | Better Auth DB-backed rate limiter records |
+| `Service` | Services offered |
 | `Project` | Portfolio projects with technologies |
 | `Post` | Blog posts with tags and author |
 | `Testimonial` | Client testimonials with approval workflow |
@@ -252,66 +240,39 @@ Configured in `src/lib/security.config.ts`:
 | `ContactSubmission` | Contact form submissions |
 | `SiteSettings` | Site-wide configuration |
 | `Page` | CMS pages with SEO metadata |
-| `VerificationToken` | NextAuth tokens |
 
 ---
 
-## Production Deployment
-
-### Docker Compose
+## Production Deployment (Docker Compose)
 
 ```bash
-# Production
-docker compose up -d                                 # Start services
-docker compose logs -f                               # View logs
-docker compose down                                  # Stop
+# 1. Create env file
+cp .env.local.example .env.local && chmod 600 .env.local
+
+# 2. Ensure logs directory is writable by container UID 1001
+mkdir -p logs && sudo chown 1001:1001 logs
+
+# 3. Start DB, run migrations, seed admin
+docker compose --env-file .env.local up -d postgres
+docker compose --env-file .env.local --profile migrate run --rm migrate
+docker compose --env-file .env.local --profile migrate run --rm migrate npx prisma db seed
+
+# 4. Build and start the app (binds to 127.0.0.1:3000 by default)
+docker compose --env-file .env.local up -d --build app
+curl http://127.0.0.1:3000/api/health
 ```
 
-### Manual Deployment
-
-```bash
-# Run migrations on the host first
-npm run prisma:migrate
-npm run prisma:seed
-
-# Build and start
-DATABASE_URL="your-production-url" \
-NEXTAUTH_SECRET="your-production-secret" \
-NEXTAUTH_URL="https://yourdomain.com" \
-npm run build && npm run start
-```
+*(Note: upgrading an existing PostgreSQL 16 volume to PostgreSQL 19 requires a dump/restore — see `docs/backup-restore-procedure.md`.)*
 
 ### Production Checklist
 
-- Change `NEXTAUTH_URL` to production URL
-- Generate new `NEXTAUTH_SECRET`
-- Use production PostgreSQL database
-- Set strong admin password
-- Enable 2FA for all admin accounts
-- Configure reverse proxy with `X-Forwarded-*` headers
-- Enable HTTPS
-- Verify backup automation (`scripts/backup.sh`)
-- Review security logs periodically
-
----
-
-## Troubleshooting
-
-```bash
-# Database not connecting
-docker compose -f docker-compose.dev.yml ps
-docker compose -f docker-compose.dev.yml logs postgres
-
-# Prisma client errors
-npm run prisma:generate
-
-# Build errors
-rm -rf .next && npm run build
-
-# Port 3000 in use
-lsof -i :3000
-kill -9 <PID>
-```
+- Set `BETTER_AUTH_URL` and `WEBAUTHN_ORIGIN` to the canonical HTTPS domain
+- Set `WEBAUTHN_RP_ID` to the domain without scheme/port
+- Generate strong `BETTER_AUTH_SECRET` and `DB_PASSWORD`
+- Keep PostgreSQL unexposed (internal Docker network only)
+- Configure reverse proxy (e.g. HAProxy/Caddy) to overwrite `X-Real-IP` and set `X-Forwarded-Proto: https`
+- Set strong `ADMIN_PASSWORD` and enable TOTP 2FA and/or a passkey in `/admin/settings`
+- Verify backup automation (`scripts/backup.sh`) and review `logs/security.log` periodically
 
 ---
 

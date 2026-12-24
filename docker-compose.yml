@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: postgres:16-alpine
+    image: postgres:19-alpine
     container_name: nedcloud-db
     restart: unless-stopped
     env_file:
@@ -10,7 +10,9 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set (run with --env-file .env.local)}
       POSTGRES_DB: ${DB_NAME:-nedcloud}
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      # PostgreSQL 18+ images use a versioned PGDATA under /var/lib/postgresql.
+      # Upgrading from an existing PG16 volume requires pg_dump/restore (see docs/backup-restore-procedure.md).
+      - postgres_data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-nedcloud} -d ${DB_NAME:-nedcloud}"]
       interval: 5s
@@ -40,7 +42,7 @@ services:
       dockerfile: Dockerfile
       args:
         DATABASE_URL: postgresql://build:build@localhost:5432/build
-        NEXTAUTH_URL: ${NEXTAUTH_URL:-http://localhost:3000}
+        BETTER_AUTH_URL: ${BETTER_AUTH_URL:-${NEXTAUTH_URL:-http://localhost:3000}}
     container_name: nedcloud-app
     restart: unless-stopped
     env_file:

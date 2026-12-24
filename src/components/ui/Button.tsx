@@ -2,7 +2,7 @@
 
 import { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
-import { motion, HTMLMotionProps } from 'framer-motion'
+import { motion, HTMLMotionProps } from 'motion/react'
 
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
 

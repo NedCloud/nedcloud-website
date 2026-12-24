@@ -88,6 +88,42 @@ The script performs the following steps:
 
 ---
 
+## Upgrading PostgreSQL 16 → 19 (Docker)
+
+`postgres:18-alpine` and newer (including `postgres:19-alpine`) changed the image `VOLUME` and `PGDATA` layout from `/var/lib/postgresql/data` to a versioned subdirectory under `/var/lib/postgresql` (e.g. `/var/lib/postgresql/19/docker`).
+
+Starting `postgres:19-alpine` against an existing PostgreSQL 16 named volume (`postgres_data` or `postgres_dev_data`) will **silently initialize a fresh empty database** instead of reading the old PG16 data.
+
+To upgrade an existing deployment without losing data:
+
+1. **Dump from the running PostgreSQL 16 container** before pulling the new compose change:
+   ```bash
+   docker exec nedcloud-db pg_dump -U nedcloud -d nedcloud | gzip > nedcloud_pg16_backup.sql.gz
+   ```
+2. **Stop the stack and remove the old volume** (verify the dump file first!):
+   ```bash
+   docker compose --env-file .env.local down
+   docker volume rm nedcloud-website_postgres_data
+   ```
+3. **Start PostgreSQL 19**, which initializes a clean cluster under `/var/lib/postgresql/19/docker`:
+   ```bash
+   docker compose --env-file .env.local up -d postgres
+   ```
+4. **Restore the dump**, then run migrations and re-provision credentials if also migrating to Better Auth:
+   ```bash
+   gunzip -c nedcloud_pg16_backup.sql.gz | docker exec -i nedcloud-db psql -U nedcloud -d nedcloud
+   docker compose --env-file .env.local --profile migrate run --rm migrate
+   docker compose --env-file .env.local --profile migrate run --rm migrate npx prisma db seed
+   ```
+   For additional non-seeded `ADMIN`/`EDITOR` accounts after the Better Auth migration (add `-e RESET_2FA=true` if the user also lost their authenticator/backup codes):
+   ```bash
+   USER_EMAIL=user@example.com USER_PASSWORD='strong-password' \
+     docker compose --env-file .env.local --profile migrate run --rm \
+     -e USER_EMAIL -e USER_PASSWORD migrate npx tsx scripts/set-user-password.ts
+   ```
+
+---
+
 ## Recovery Time Objective (RTO)
 The estimated recovery time objective (RTO) for restoring a database from backup using this procedure is:
 

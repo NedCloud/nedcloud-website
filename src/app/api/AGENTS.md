@@ -1,40 +1,36 @@
 # API Routes
 
-**Generated:** 2026-05-21T22:55:40Z
-**Commit:** b1c799c
-**Purpose:** REST API endpoints for CMS operations with authentication.
+**Purpose:** REST API endpoints for CMS operations authenticated via Better Auth.
 
 ## STRUCTURE
 
 ```
 src/app/api/
-├── 2fa/
-│   ├── disable/route.ts
-│   ├── login/route.ts
-│   ├── setup/route.ts
-│   ├── status/route.ts
-│   └── verify/route.ts
 ├── auth/
-│   └── [...all]/route.ts
+│   └── [...all]/route.ts   # Better Auth catch-all (sign-in, sign-out, 2FA, passkeys, password change)
 ├── blog/
-│   └── [id]/route.ts
+│   ├── [id]/route.ts
+│   └── route.ts
 ├── contact/
 │   ├── [id]/route.ts
 │   └── route.ts
 ├── health/
 │   └── route.ts
-├── pages/
-│   └── route.ts
 ├── projects/
-│   └── [id]/route.ts
+│   ├── [id]/route.ts
+│   └── route.ts
 ├── services/
-│   └── [id]/route.ts
+│   ├── [id]/route.ts
+│   └── route.ts
 ├── team/
-│   └── [id]/route.ts
+│   ├── [id]/route.ts
+│   └── route.ts
+├── test/
+│   └── clear-rate-limit/route.ts   # Development only
 ├── testimonials/
-│   └── [id]/route.ts
+│   ├── [id]/route.ts
+│   └── route.ts
 └── user/
-    ├── password/route.ts
     └── route.ts
 ```
 
@@ -42,21 +38,23 @@ src/app/api/
 
 | Endpoint | Purpose |
 |----------|---------|
-| POST /api/services | Create service |
-| PUT /api/services/[id] | Update service |
-| DELETE /api/services/[id] | Delete service |
-| GET /api/services?all=true | All services (admin) |
-| POST /api/2fa/setup | Generate TOTP secret |
-| POST /api/2fa/verify | Enable 2FA |
-| POST /api/2fa/login | Verify 2FA code |
+| `POST /api/services` | Create service |
+| `PUT /api/services/[id]` | Update service |
+| `DELETE /api/services/[id]` | Delete service |
+| `GET /api/services?all=true` | All services (admin) |
+| `POST /api/auth/sign-in/email` | Email/password sign-in (Better Auth) |
+| `POST /api/auth/sign-out` | Sign out (Better Auth) |
+| `POST /api/auth/change-password` | Change password (Better Auth) |
+| `POST /api/auth/two-factor/*` | TOTP setup/verify/disable & backup codes (Better Auth) |
+| `* /api/auth/passkey/*` | Passkey/WebAuthn registration, auth, list, delete (Better Auth) |
 
 ## CONVENTIONS
 
-- GET ?all=true returns all records (admin), otherwise filtered by published/approved
-- POST creates, PUT with [id] updates, DELETE removes
-- All mutation routes require session?.user
-- 2FA endpoints: setup, verify, disable, status, login
-- Rate limiting: API 100/min, Auth 10/min per IP
+- `GET ?all=true` returns all records (authenticated), otherwise filtered by published/approved
+- `GET /api/{blog,projects,services,team,testimonials}/[id]` returns `404` for unpublished/unapproved items unless authenticated as `ADMIN`/`EDITOR`
+- `POST` creates, `PUT` with `[id]` updates (partial-safe via Zod `.partial()`), `DELETE` removes
+- All mutation routes validate via `getRequestSession(request)` + `requireRole(...)`
+- Rate limiting: Better Auth DB-backed limiter for `/api/auth/*`; `rateLimit('api')` (100/min) on CMS endpoints
 
 ## ANTI-PATTERNS
 

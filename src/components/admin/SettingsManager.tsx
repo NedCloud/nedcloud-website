@@ -2,24 +2,28 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { Key, User, Save, Shield, ShieldCheck, ShieldOff, Copy, Check, Trash2 } from 'lucide-react'
+import QRCode from 'qrcode'
+import { authClient } from '@/lib/auth-client'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
-import { startRegistration } from '@simplewebauthn/browser'
-import type { RegistrationResponseJSON } from '@simplewebauthn/types'
 
-interface WebAuthnCredential {
+interface PasskeyItem {
   id: string
-  credentialId: string
-  name: string | null
+  name?: string | null
+  credentialID: string
   deviceType: string
   backedUp: boolean
-  transports: string[]
-  createdAt: string
-  updatedAt: string
-  lastUsedAt: string | null
+  transports?: string | null
+  createdAt?: Date | string | null
 }
 
-export function SettingsManager({ initialUser }: { initialUser: { name: string | null; email: string } }) {
+export function SettingsManager({
+  initialUser,
+  initialTwoFactorEnabled,
+}: {
+  initialUser: { name: string | null; email: string }
+  initialTwoFactorEnabled: boolean
+}) {
   const [user, setUser] = useState(initialUser)
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
@@ -27,64 +31,69 @@ export function SettingsManager({ initialUser }: { initialUser: { name: string |
   const [isSaving, setIsSaving] = useState(false)
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
 
-  const [twoFactorEnabled, setTwoFactorEnabled] = useState(false)
-  const [hasTotp, setHasTotp] = useState(false)
+  const [twoFactorEnabled, setTwoFactorEnabled] = useState(initialTwoFactorEnabled)
+  const [twoFactorPassword, setTwoFactorPassword] = useState('')
   const [showSetup, setShowSetup] = useState(false)
   const [qrCode, setQrCode] = useState<string | null>(null)
-  const [secret, setSecret] = useState<string | null>(null)
+  const [totpSecret, setTotpSecret] = useState<string | null>(null)
   const [setupToken, setSetupToken] = useState('')
   const [backupCodes, setBackupCodes] = useState<string[]>([])
-  const [verifyToken, setVerifyToken] = useState('')
   const [copiedCode, setCopiedCode] = useState(false)
 
-  const [credentials, setCredentials] = useState<WebAuthnCredential[]>([])
+  const [passkeys, setPasskeys] = useState<PasskeyItem[]>([])
+  const [passkeyName, setPasskeyName] = useState('')
   const [isRegistering, setIsRegistering] = useState(false)
   const isRegisteringRef = useRef(false)
-  const [deletingCredentialId, setDeletingCredentialId] = useState<string | null>(null)
-  const [newCredentialId, setNewCredentialId] = useState<string | null>(null)
-  const [newCredentialName, setNewCredentialName] = useState('')
+  const [deletingPasskeyId, setDeletingPasskeyId] = useState<string | null>(null)
 
-  useEffect(() => {
-    fetch('/api/2fa/status', { cache: 'no-store' })
-      .then(res => res.json())
-      .then(data => {
-        setTwoFactorEnabled(data.enabled)
-        setHasTotp(data.hasTotp)
-      })
-      .catch(console.error)
-  }, [])
-
-  const fetchCredentials = async () => {
+  const fetchPasskeys = async () => {
     try {
-      const response = await fetch('/api/webauthn/credentials', { cache: 'no-store' })
-      if (response.ok) {
-        const data = await response.json()
-        setCredentials(data)
+      const { data } = await authClient.passkey.listUserPasskeys()
+      if (Array.isArray(data)) {
+        setPasskeys(data as PasskeyItem[])
       }
     } catch (error) {
-      console.error('Failed to fetch credentials:', error)
+      console.error('Failed to fetch passkeys:', error)
     }
   }
 
   useEffect(() => {
-    fetchCredentials()  // eslint-disable-line react-hooks/set-state-in-effect
+    fetchPasskeys() // eslint-disable-line react-hooks/set-state-in-effect
   }, [])
 
+  const extractTotpSecret = (uri: string): string | null => {
+    try {
+      return new URL(uri).searchParams.get('secret')
+    } catch {
+      return null
+    }
+  }
+
   const handleStart2FASetup = async () => {
+    if (!twoFactorPassword) {
+      setMessage({ type: 'error', text: 'Enter your current password to enable 2FA.' })
+      return
+    }
+
     setIsSaving(true)
     setMessage(null)
 
     try {
-      const response = await fetch('/api/2fa/setup', { method: 'POST' })
-      const data = await response.json()
+      const { data, error } = await authClient.twoFactor.enable({
+        password: twoFactorPassword,
+      })
 
-      if (response.ok) {
-        setQrCode(data.qrCode)
-        setSecret(data.secret)
-        setShowSetup(true)
-      } else {
-        setMessage({ type: 'error', text: data.error || 'Failed to start 2FA setup' })
+      if (error || !data || !('totpURI' in data) || !data.totpURI) {
+        setMessage({ type: 'error', text: error?.message || 'Failed to start 2FA setup' })
+        return
       }
+
+      const qrDataUrl = await QRCode.toDataURL(data.totpURI)
+      setQrCode(qrDataUrl)
+      setTotpSecret(extractTotpSecret(data.totpURI))
+      setBackupCodes(data.backupCodes ?? [])
+      setTwoFactorPassword('')
+      setShowSetup(true)
     } catch {
       setMessage({ type: 'error', text: 'Failed to start 2FA setup' })
     } finally {
@@ -102,26 +111,19 @@ export function SettingsManager({ initialUser }: { initialUser: { name: string |
     setMessage(null)
 
     try {
-      const response = await fetch('/api/2fa/verify', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          token: setupToken,
-          encryptedSecret: secret
-        })
+      const { error } = await authClient.twoFactor.verifyTotp({
+        code: setupToken,
       })
 
-      const data = await response.json()
-
-      if (response.ok) {
-        setBackupCodes(data.backupCodes)
-        setTwoFactorEnabled(true)
-        setHasTotp(true)
-        setShowSetup(false)
-        setMessage({ type: 'success', text: '2FA enabled successfully! Save your backup codes.' })
-      } else {
-        setMessage({ type: 'error', text: data.error || 'Invalid verification code' })
+      if (error) {
+        setMessage({ type: 'error', text: error.message || 'Invalid verification code' })
+        return
       }
+
+      setTwoFactorEnabled(true)
+      setShowSetup(false)
+      setSetupToken('')
+      setMessage({ type: 'success', text: '2FA enabled successfully! Save your backup codes.' })
     } catch {
       setMessage({ type: 'error', text: 'Failed to verify 2FA' })
     } finally {
@@ -130,8 +132,8 @@ export function SettingsManager({ initialUser }: { initialUser: { name: string |
   }
 
   const handleDisable2FA = async () => {
-    if (!verifyToken) {
-      setMessage({ type: 'error', text: 'Please enter a verification code' })
+    if (!twoFactorPassword) {
+      setMessage({ type: 'error', text: 'Enter your current password to disable 2FA.' })
       return
     }
 
@@ -139,21 +141,19 @@ export function SettingsManager({ initialUser }: { initialUser: { name: string |
     setMessage(null)
 
     try {
-      const response = await fetch('/api/2fa/disable', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token: verifyToken })
+      const { error } = await authClient.twoFactor.disable({
+        password: twoFactorPassword,
       })
 
-      const data = await response.json()
-
-      if (response.ok) {
-        setTwoFactorEnabled(false)
-        setVerifyToken('')
-        setMessage({ type: 'success', text: '2FA disabled successfully' })
-      } else {
-        setMessage({ type: 'error', text: data.error || 'Failed to disable 2FA' })
+      if (error) {
+        setMessage({ type: 'error', text: error.message || 'Failed to disable 2FA' })
+        return
       }
+
+      setTwoFactorEnabled(false)
+      setTwoFactorPassword('')
+      setBackupCodes([])
+      setMessage({ type: 'success', text: '2FA disabled successfully' })
     } catch {
       setMessage({ type: 'error', text: 'Failed to disable 2FA' })
     } finally {
@@ -168,22 +168,20 @@ export function SettingsManager({ initialUser }: { initialUser: { name: string |
   }
 
   const handleUpdateName = async () => {
-    if (!user.name) return
+    if (!user.name?.trim()) return
 
     setIsSaving(true)
     setMessage(null)
 
     try {
-      const response = await fetch('/api/user', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: user.name }),
+      const { error } = await authClient.updateUser({
+        name: user.name.trim(),
       })
 
-      if (response.ok) {
-        setMessage({ type: 'success', text: 'Name updated successfully!' })
+      if (error) {
+        setMessage({ type: 'error', text: error.message || 'Failed to update name' })
       } else {
-        setMessage({ type: 'error', text: 'Failed to update name' })
+        setMessage({ type: 'success', text: 'Name updated successfully!' })
       }
     } catch {
       setMessage({ type: 'error', text: 'Failed to update name' })
@@ -209,21 +207,19 @@ export function SettingsManager({ initialUser }: { initialUser: { name: string |
     setIsSaving(true)
 
     try {
-      const response = await fetch('/api/user/password', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ currentPassword, newPassword }),
+      const { error } = await authClient.changePassword({
+        currentPassword,
+        newPassword,
+        revokeOtherSessions: true,
       })
 
-      const data = await response.json()
-
-      if (response.ok) {
+      if (error) {
+        setMessage({ type: 'error', text: error.message || 'Failed to change password' })
+      } else {
         setMessage({ type: 'success', text: 'Password changed successfully!' })
         setCurrentPassword('')
         setNewPassword('')
         setConfirmPassword('')
-      } else {
-        setMessage({ type: 'error', text: data.error || 'Failed to change password' })
       }
     } catch {
       setMessage({ type: 'error', text: 'Failed to change password' })
@@ -232,163 +228,75 @@ export function SettingsManager({ initialUser }: { initialUser: { name: string |
     }
   }
 
-  const getWebAuthnErrorMessage = (error: unknown) => {
-    if (error instanceof Error) {
-      switch (error.name) {
-        case 'NotAllowedError':
-          return 'The browser blocked the prompt. Allow the permission request and make sure a supported authenticator is available.'
-        case 'NotSupportedError':
-          return 'This browser or device does not support WebAuthn registrations.'
-        case 'AbortError':
-          return 'The registration was cancelled.'
-        case 'InvalidStateError':
-          return 'The browser is already busy with another WebAuthn operation.'
-        case 'SecurityError':
-          return 'The page is not running in a secure context. Use HTTPS or localhost.'
-        default:
-          return error.message || 'The browser could not start the WebAuthn registration flow.'
-      }
-    }
-
-    return 'The browser could not start the WebAuthn registration flow.'
-  }
-
-  const handleAddSecurityKey = async () => {
+  const handleAddPasskey = async () => {
     if (isRegisteringRef.current) return
     isRegisteringRef.current = true
-
-    if (typeof window === 'undefined' || typeof window.PublicKeyCredential === 'undefined' || typeof navigator.credentials?.create !== 'function') {
-      setMessage({ type: 'error', text: 'This browser does not support WebAuthn security-key registration.' })
-      isRegisteringRef.current = false
-      return
-    }
 
     setIsRegistering(true)
     setMessage(null)
 
     try {
-      const startResponse = await fetch('/api/webauthn/register/start', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' }
+      const { error } = await authClient.passkey.addPasskey({
+        name: passkeyName.trim() || undefined,
       })
 
-      if (!startResponse.ok) {
-        const errorData = await startResponse.json()
-        setMessage({ type: 'error', text: errorData.error || 'Failed to start registration' })
-        setIsRegistering(false)
-        isRegisteringRef.current = false
+      if (error) {
+        setMessage({ type: 'error', text: error.message || 'Failed to register passkey' })
         return
       }
 
-      const { options } = await startResponse.json()
-
-      let registrationResponse: RegistrationResponseJSON
-      try {
-        registrationResponse = await startRegistration(options)
-      } catch (error) {
-        setMessage({ type: 'error', text: getWebAuthnErrorMessage(error) })
-        setIsRegistering(false)
-        isRegisteringRef.current = false
-        return
-      }
-
-      const finishResponse = await fetch('/api/webauthn/register/finish', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          challenge: options.challenge,
-          response: registrationResponse,
-          name: null
-        })
-      })
-
-      const finishData = await finishResponse.json()
-
-      if (finishResponse.ok) {
-        setNewCredentialId(finishData.credential.id)
-        await fetchCredentials()
-        setMessage({ type: 'success', text: 'Security key registered successfully! Enter a name for your key.' })
-      } else {
-        setMessage({ type: 'error', text: finishData.error || 'Failed to complete registration' })
-      }
-    } catch (error) {
-      setMessage({ type: 'error', text: getWebAuthnErrorMessage(error) })
+      setPasskeyName('')
+      await fetchPasskeys()
+      setMessage({ type: 'success', text: 'Passkey registered successfully!' })
+    } catch {
+      setMessage({ type: 'error', text: 'Passkey registration was cancelled or failed.' })
     } finally {
       setIsRegistering(false)
       isRegisteringRef.current = false
     }
   }
 
-  const handleSaveCredentialName = async () => {
-    if (!newCredentialId || !newCredentialName.trim()) return
-
-    setIsSaving(true)
-
-    try {
-      const response = await fetch(`/api/webauthn/credentials/${newCredentialId}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: newCredentialName.trim() })
-      })
-
-      if (response.ok) {
-        await fetchCredentials()
-        setNewCredentialId(null)
-        setNewCredentialName('')
-        setMessage({ type: 'success', text: 'Security key name saved!' })
-      } else {
-        const data = await response.json()
-        setMessage({ type: 'error', text: data.error || 'Failed to save name' })
-      }
-    } catch {
-      setMessage({ type: 'error', text: 'Failed to save name' })
-    } finally {
-      setIsSaving(false)
-    }
-  }
-
-  const handleDeleteCredential = async (credentialId: string) => {
-    setDeletingCredentialId(credentialId)
+  const handleDeletePasskey = async (id: string) => {
+    setDeletingPasskeyId(id)
     setMessage(null)
 
     try {
-      const response = await fetch(`/api/webauthn/credentials/${credentialId}`, {
-        method: 'DELETE'
-      })
+      const { error } = await authClient.passkey.deletePasskey({ id })
 
-      if (response.ok) {
-        await fetchCredentials()
-        setMessage({ type: 'success', text: 'Security key removed' })
+      if (error) {
+        setMessage({ type: 'error', text: error.message || 'Failed to remove passkey' })
       } else {
-        const data = await response.json()
-        setMessage({ type: 'error', text: data.error || 'Failed to remove key' })
+        await fetchPasskeys()
+        setMessage({ type: 'success', text: 'Passkey removed' })
       }
     } catch {
-      setMessage({ type: 'error', text: 'Failed to remove key' })
+      setMessage({ type: 'error', text: 'Failed to remove passkey' })
     } finally {
-      setDeletingCredentialId(null)
+      setDeletingPasskeyId(null)
     }
   }
 
-  const formatDate = (dateString: string | null) => {
-    if (!dateString) return 'Never'
-    return new Date(dateString).toLocaleDateString('en-US', {
+  const formatDate = (dateValue?: Date | string | null) => {
+    if (!dateValue) return 'Unknown'
+    return new Date(dateValue).toLocaleDateString('en-US', {
       year: 'numeric',
       month: 'short',
-      day: 'numeric'
+      day: 'numeric',
     })
   }
-
-  const hasSecurityKeys = credentials.length > 0
-  const isFirstCredential = credentials.length === 1 && newCredentialId
-  const shouldShowBackupReminder = isFirstCredential && !twoFactorEnabled
 
   return (
     <div className="space-y-8">
       <h1 className="text-2xl font-bold text-white">Settings</h1>
 
       {message && (
-        <div className={`p-4 rounded-lg ${message.type === 'success' ? 'bg-neon-green/10 text-neon-green' : 'bg-red-500/10 text-red-400'}`}>
+        <div
+          className={`p-4 rounded-lg ${
+            message.type === 'success'
+              ? 'bg-neon-green/10 text-neon-green'
+              : 'bg-red-500/10 text-red-400'
+          }`}
+        >
           {message.text}
         </div>
       )}
@@ -469,18 +377,18 @@ export function SettingsManager({ initialUser }: { initialUser: { name: string |
       <div className="bg-dark-800/50 backdrop-blur-sm rounded-xl border border-dark-700/50 p-6">
         <h2 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
           {twoFactorEnabled ? <ShieldCheck size={20} className="text-neon-green" /> : <Shield size={20} />}
-          Two-Factor Authentication
+          Two-Factor Authentication (TOTP)
         </h2>
 
         <div className="space-y-4 max-w-md">
-          {twoFactorEnabled && hasTotp ? (
+          {twoFactorEnabled ? (
             <>
               <p className="text-neon-green flex items-center gap-2">
                 <ShieldCheck size={18} />
                 2FA is enabled on your account
               </p>
               <p className="text-gray-400 text-sm">
-                You will need to enter a verification code from your authenticator app when signing in.
+                You will need a TOTP code or backup code when signing in with your password.
               </p>
 
               {backupCodes.length > 0 && (
@@ -497,51 +405,38 @@ export function SettingsManager({ initialUser }: { initialUser: { name: string |
                   </div>
                   <div className="grid grid-cols-2 gap-2 font-mono text-sm">
                     {backupCodes.map((code, i) => (
-                      <div key={i} className="text-gray-300 bg-dark-800 rounded px-2 py-1">{code}</div>
+                      <div key={i} className="text-gray-300 bg-dark-800 rounded px-2 py-1">
+                        {code}
+                      </div>
                     ))}
                   </div>
                   <p className="text-yellow-500 text-xs mt-2">
-                    Save these codes securely. They can be used to access your account if you lose your authenticator.
+                    Save these codes securely. They can be used if you lose your authenticator.
                   </p>
                 </div>
               )}
 
-              <div className="pt-4 border-t border-dark-700">
-                <p className="text-sm text-gray-400 mb-2">Disable 2FA</p>
+              <div className="pt-4 border-t border-dark-700 space-y-2">
+                <p className="text-sm text-gray-400">Confirm password to disable 2FA</p>
                 <div className="flex gap-2">
                   <Input
-                    type="text"
-                    value={verifyToken}
-                    onChange={(e) => setVerifyToken(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                    placeholder="Enter code to disable"
-                    className="w-48"
-                    maxLength={6}
+                    type="password"
+                    value={twoFactorPassword}
+                    onChange={(e) => setTwoFactorPassword(e.target.value)}
+                    placeholder="Current password"
+                    className="flex-1"
                   />
                   <Button variant="danger" onClick={handleDisable2FA} isLoading={isSaving}>
                     <ShieldOff size={16} className="mr-2" />
-                    Disable 2FA
+                    Disable
                   </Button>
                 </div>
               </div>
             </>
-          ) : twoFactorEnabled && !hasTotp ? (
-            <>
-              <p className="text-neon-green flex items-center gap-2">
-                <ShieldCheck size={18} />
-                2FA is enabled via security keys
-              </p>
-              <p className="text-gray-400 text-sm">
-                You can authenticate with your registered security key at login. Set up TOTP as a backup, or remove all security keys below to disable 2FA.
-              </p>
-              <Button variant="primary" onClick={handleStart2FASetup} isLoading={isSaving}>
-                <Shield size={16} className="mr-2" />
-                Set Up Authenticator App
-              </Button>
-            </>
           ) : showSetup ? (
             <div className="space-y-4">
               <p className="text-gray-400">
-                Scan this QR code with your authenticator app (Google Authenticator, Authy, etc.)
+                Scan this QR code with your authenticator app (Google Authenticator, 1Password, Authy, etc.)
               </p>
 
               {qrCode && (
@@ -551,9 +446,11 @@ export function SettingsManager({ initialUser }: { initialUser: { name: string |
                 </div>
               )}
 
-              <p className="text-gray-500 text-sm">
-                Manual entry key: <code className="text-neon-blue">{secret}</code>
-              </p>
+              {totpSecret && (
+                <p className="text-gray-500 text-sm">
+                  Manual entry key: <code className="text-neon-blue break-all">{totpSecret}</code>
+                </p>
+              )}
 
               <div className="pt-4 border-t border-dark-700">
                 <p className="text-sm text-gray-400 mb-2">Enter the 6-digit code from your app</p>
@@ -578,8 +475,15 @@ export function SettingsManager({ initialUser }: { initialUser: { name: string |
           ) : (
             <>
               <p className="text-gray-400">
-                Add an extra layer of security to your account by enabling two-factor authentication.
+                Add an extra layer of security to your password sign-in with an authenticator app.
               </p>
+              <Input
+                label="Confirm Current Password"
+                type="password"
+                value={twoFactorPassword}
+                onChange={(e) => setTwoFactorPassword(e.target.value)}
+                placeholder="Enter current password"
+              />
               <Button variant="primary" onClick={handleStart2FASetup} isLoading={isSaving}>
                 <Shield size={16} className="mr-2" />
                 Enable 2FA
@@ -591,103 +495,61 @@ export function SettingsManager({ initialUser }: { initialUser: { name: string |
 
       <div className="bg-dark-800/50 backdrop-blur-sm rounded-xl border border-dark-700/50 p-6">
         <h2 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
-          {hasSecurityKeys ? <ShieldCheck size={20} className="text-neon-green" /> : <Key size={20} />}
-          Security Keys (WebAuthn)
+          {passkeys.length > 0 ? <ShieldCheck size={20} className="text-neon-green" /> : <Key size={20} />}
+          Passkeys (WebAuthn)
         </h2>
 
         <div className="space-y-4 max-w-2xl">
-          {hasSecurityKeys ? (
-            <p className="text-neon-green flex items-center gap-2">
-              <ShieldCheck size={18} />
-              {credentials.length} security key{credentials.length !== 1 ? 's' : ''} registered
-            </p>
-          ) : (
-            <p className="text-gray-400">
-              Add hardware security keys (YubiKey, Touch ID, Windows Hello) for passwordless or second-factor authentication.
-            </p>
-          )}
+          <p className="text-gray-400">
+            Register hardware security keys or platform passkeys (YubiKey, Touch ID, Windows Hello) for phishing-resistant passwordless sign-in.
+          </p>
 
-          {credentials.length > 0 && (
+          {passkeys.length > 0 && (
             <div className="space-y-3">
-              {credentials.map((credential) => (
+              {passkeys.map((pk) => (
                 <div
-                  key={credential.id}
+                  key={pk.id}
                   className="bg-dark-700/50 rounded-lg p-4 flex items-center justify-between"
                 >
                   <div className="flex-1 min-w-0">
-                    {newCredentialId === credential.id ? (
-                      <div className="flex gap-2 items-center">
-                        <Input
-                          value={newCredentialName}
-                          onChange={(e) => setNewCredentialName(e.target.value)}
-                          placeholder="Enter key name (e.g., YubiKey 5)"
-                          className="flex-1"
-                        />
-                        <Button
-                          variant="primary"
-                          onClick={handleSaveCredentialName}
-                          isLoading={isSaving}
-                        >
-                          Save
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          onClick={() => {
-                            setNewCredentialId(null)
-                            setNewCredentialName('')
-                          }}
-                        >
-                          Cancel
-                        </Button>
-                      </div>
-                    ) : (
-                      <>
-                        <p className="font-medium text-white truncate">
-                          {credential.name || `Security Key ${credential.credentialId.slice(0, 8)}...`}
-                        </p>
-                        <p className="text-sm text-gray-400">
-                          Added {formatDate(credential.createdAt)} • Last used {formatDate(credential.lastUsedAt)}
-                        </p>
-                        <p className="text-xs text-gray-500 capitalize">
-                          {credential.deviceType} • {credential.transports.join(', ')}
-                          {credential.backedUp && ' • Backed up'}
-                        </p>
-                      </>
-                    )}
+                    <p className="font-medium text-white truncate">
+                      {pk.name || `Passkey ${pk.credentialID.slice(0, 8)}...`}
+                    </p>
+                    <p className="text-sm text-gray-400">
+                      Added {formatDate(pk.createdAt)} • {pk.deviceType}
+                      {pk.backedUp && ' • Backed up'}
+                    </p>
                   </div>
-                  {newCredentialId !== credential.id && (
-                    <Button
-                      variant="ghost"
-                      onClick={() => handleDeleteCredential(credential.id)}
-                      isLoading={deletingCredentialId === credential.id}
-                      className="ml-4 shrink-0"
-                    >
-                      <Trash2 size={18} className="text-red-400" />
-                    </Button>
-                  )}
+                  <Button
+                    variant="ghost"
+                    onClick={() => handleDeletePasskey(pk.id)}
+                    isLoading={deletingPasskeyId === pk.id}
+                    className="ml-4 shrink-0"
+                  >
+                    <Trash2 size={18} className="text-red-400" />
+                  </Button>
                 </div>
               ))}
             </div>
           )}
 
-          {shouldShowBackupReminder && (
-            <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-lg p-4">
-              <p className="text-yellow-400 text-sm">
-                <strong>Backup Recommendation:</strong> You just added your first security key but do not have TOTP (authenticator app) enabled.
-                Consider enabling TOTP or adding a second security key as backup. If you lose your only security key, you may be locked out of your account.
-              </p>
-            </div>
-          )}
-
-          <Button
-            variant="primary"
-            onClick={handleAddSecurityKey}
-            isLoading={isRegistering}
-            disabled={isRegistering}
-          >
-            <Key size={16} className="mr-2" />
-            Add Security Key
-          </Button>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <Input
+              value={passkeyName}
+              onChange={(e) => setPasskeyName(e.target.value)}
+              placeholder="Key name (e.g., YubiKey 5C)"
+              className="flex-1"
+            />
+            <Button
+              variant="primary"
+              onClick={handleAddPasskey}
+              isLoading={isRegistering}
+              disabled={isRegistering}
+            >
+              <Key size={16} className="mr-2" />
+              Add Passkey
+            </Button>
+          </div>
         </div>
       </div>
     </div>

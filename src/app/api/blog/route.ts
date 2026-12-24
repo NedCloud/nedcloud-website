@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
-import { auth, requireRole } from '@/lib/auth'
+import { requireRole } from '@/lib/auth'
+import { getRequestSession } from '@/lib/auth-session'
 import { rateLimit } from '@/lib/rateLimit'
 import { logAPIRequest } from '@/lib/security-logger'
 import { validate, postSchema } from '@/lib/validations'
@@ -12,7 +13,7 @@ export async function GET(request: NextRequest) {
   const limitedResponse = await apiRateLimit(request)
   if (limitedResponse) return limitedResponse
 
-  const session = await auth()
+  const session = await getRequestSession(request)
 
   try {
     const { searchParams } = new URL(request.url)
@@ -53,7 +54,7 @@ export async function POST(request: NextRequest) {
   const limitedResponse = await apiRateLimit(request)
   if (limitedResponse) return limitedResponse
 
-  const session = await auth()
+  const session = await getRequestSession(request)
 
   let checkedSession
   try {

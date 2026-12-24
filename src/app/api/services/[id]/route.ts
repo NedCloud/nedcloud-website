@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
-import { auth, requireRole } from '@/lib/auth'
+import { requireRole } from '@/lib/auth'
+import { getRequestSession } from '@/lib/auth-session'
 import { rateLimit } from '@/lib/rateLimit'
 import { logAPIRequest } from '@/lib/security-logger'
 import { validate, serviceUpdateSchema } from '@/lib/validations'
@@ -15,7 +16,7 @@ export async function GET(
   const limitedResponse = await apiRateLimit(request)
   if (limitedResponse) return limitedResponse
 
-  const session = await auth()
+  const session = await getRequestSession(request)
   const isPrivileged = session?.user?.role === 'ADMIN' || session?.user?.role === 'EDITOR'
 
   try {
@@ -44,7 +45,7 @@ export async function PUT(
   const limitedResponse = await apiRateLimit(request)
   if (limitedResponse) return limitedResponse
 
-  const session = await auth()
+  const session = await getRequestSession(request)
 
   let checkedSession
   try {
@@ -125,7 +126,7 @@ export async function DELETE(
   const limitedResponse = await apiRateLimit(request)
   if (limitedResponse) return limitedResponse
 
-  const session = await auth()
+  const session = await getRequestSession(request)
 
   let checkedSession
   try {

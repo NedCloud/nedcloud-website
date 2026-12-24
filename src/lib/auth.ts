@@ -1,239 +1,89 @@
-import NextAuth from 'next-auth'
-import Credentials from 'next-auth/providers/credentials'
+import { betterAuth } from 'better-auth'
+import { prismaAdapter } from '@better-auth/prisma-adapter'
+import { twoFactor } from 'better-auth/plugins'
+import { passkey } from '@better-auth/passkey'
+import { nextCookies } from 'better-auth/next-js'
 import { prisma } from '@/lib/prisma'
-import { compare } from 'bcryptjs'
-import type { DefaultSession, Session } from 'next-auth'
-import { CredentialsSignin } from '@auth/core/errors'
-import { logLoginAttempt } from '@/lib/security-logger'
-import { isLockedOut, recordFailedLogin, recordSuccessfulLogin } from '@/lib/loginLockout'
-import {
-  PENDING_2FA_COOKIE,
-  consumeAuthProof,
-  getCookieFromHeader,
-  verifyPending2FAToken,
-} from '@/lib/auth-proof'
-import { getClientIp, getUserAgent } from '@/lib/request'
 
-/** Thrown from the credentials authorize callback when 2FA is required. */
-class TwoFactorRequired extends CredentialsSignin {
-  code = '2FA_REQUIRED'
-}
+const baseURL = process.env.BETTER_AUTH_URL || process.env.NEXTAUTH_URL || 'http://localhost:3000'
+const secret = process.env.BETTER_AUTH_SECRET || process.env.NEXTAUTH_SECRET
 
-/** Thrown from the credentials authorize callback when the account is locked out. */
-class LockedOutError extends CredentialsSignin {
-  code = 'LOCKED_OUT'
-}
+const rpID = process.env.WEBAUTHN_RP_ID || new URL(baseURL).hostname
+const rpName = process.env.WEBAUTHN_RP_NAME || 'Nedcloud Solutions Admin'
+const origin = process.env.WEBAUTHN_ORIGIN || new URL(baseURL).origin
 
-declare module 'next-auth' {
-  interface Session {
-    user: {
-      id: string
-      role: 'ADMIN' | 'EDITOR'
-    } & DefaultSession['user']
-  }
-}
+export const auth = betterAuth({
+  appName: 'Nedcloud Solutions',
+  baseURL,
+  secret,
+  database: prismaAdapter(prisma, {
+    provider: 'postgresql',
+  }),
+  emailAndPassword: {
+    enabled: true,
+    disableSignUp: true,
+    minPasswordLength: 8,
+    maxPasswordLength: 128,
+  },
+  user: {
+    additionalFields: {
+      role: {
+        type: 'string',
+        required: false,
+        defaultValue: 'ADMIN',
+        input: false,
+      },
+    },
+  },
+  rateLimit: {
+    enabled: true,
+    storage: 'database',
+    window: 60,
+    max: 60,
+    customRules: {
+      '/sign-in/email': { window: 60, max: 10 },
+      '/two-factor/*': { window: 60, max: 10 },
+      '/passkey/*': { window: 60, max: 20 },
+      '/change-password': { window: 60, max: 10 },
+    },
+  },
+  advanced: {
+    ipAddress: {
+      ipAddressHeaders: ['x-real-ip', 'x-forwarded-for'],
+    },
+  },
+  plugins: [
+    twoFactor({
+      issuer: 'Nedcloud Solutions',
+    }),
+    passkey({
+      rpID,
+      rpName,
+      origin,
+      authenticatorSelection: {
+        userVerification: 'required',
+        residentKey: 'preferred',
+      },
+    }),
+    nextCookies(),
+  ],
+})
+
+export type AuthSession = typeof auth.$Infer.Session
+export type UserRole = 'ADMIN' | 'EDITOR'
 
 export function requireRole(
-  session: Session | null,
-  allowedRoles: Array<'ADMIN' | 'EDITOR'>
-): Session {
+  session: AuthSession | null,
+  allowedRoles: UserRole[]
+): AuthSession {
   if (!session?.user) {
     throw new Error('Unauthorized')
   }
 
-  if (!allowedRoles.includes(session.user.role)) {
+  const role = session.user.role as UserRole
+  if (!allowedRoles.includes(role)) {
     throw new Error('Forbidden: insufficient role')
   }
 
   return session
 }
-
-export const { handlers, signIn, signOut, auth } = NextAuth({
-  session: { strategy: 'jwt' },
-  trustHost: true,
-  pages: {
-    signIn: '/admin/login',
-  },
-  providers: [
-    Credentials({
-      id: 'credentials',
-      name: 'credentials',
-      credentials: {
-        email: { label: 'Email', type: 'email' },
-        password: { label: 'Password', type: 'password' },
-      },
-      async authorize(credentials, request) {
-        if (!credentials?.email || !credentials?.password) {
-          return null
-        }
-
-        const email = credentials.email as string
-        const ip = getClientIp(request?.headers)
-        const userAgent = getUserAgent(request?.headers)
-
-        const emailLockout = isLockedOut(email)
-        if (emailLockout.locked) {
-          logLoginAttempt(ip, userAgent, false, undefined)
-          const error = new LockedOutError()
-          error.cause = { remainingSeconds: emailLockout.remainingSeconds }
-          throw error
-        }
-
-        const user = await prisma.user.findUnique({
-          where: { email },
-        })
-
-        if (!user || !user.password) {
-          recordFailedLogin(email)
-          logLoginAttempt(ip, userAgent, false, user?.id)
-          return null
-        }
-
-        const passwordValid = await compare(
-          credentials.password as string,
-          user.password as string
-        )
-
-        if (!passwordValid) {
-          recordFailedLogin(email)
-          logLoginAttempt(ip, userAgent, false, user.id)
-          return null
-        }
-
-        recordSuccessfulLogin(email)
-        logLoginAttempt(ip, userAgent, true, user.id)
-
-        if (user.twoFactorEnabled) {
-          throw new TwoFactorRequired()
-        }
-
-        return {
-          id: user.id,
-          email: user.email,
-          name: user.name,
-          role: user.role,
-        }
-      },
-    }),
-    Credentials({
-      id: 'credentials-2fa',
-      name: 'credentials-2fa',
-      credentials: {
-        userId: { label: 'User ID', type: 'text' },
-        authProof: { label: 'Auth Proof', type: 'text' },
-      },
-      async authorize(credentials, request) {
-        if (!credentials?.userId || !credentials?.authProof) {
-          return null
-        }
-
-        const userId = credentials.userId as string
-        const authProof = credentials.authProof as string
-        const ip = getClientIp(request?.headers)
-        const userAgent = getUserAgent(request?.headers)
-
-        const pendingToken = getCookieFromHeader(
-          request?.headers?.get('cookie'),
-          PENDING_2FA_COOKIE
-        )
-        const pending = verifyPending2FAToken(pendingToken)
-        if (!pending || pending.userId !== userId) {
-          logLoginAttempt(ip, userAgent, false, userId)
-          return null
-        }
-
-        const proofValid = await consumeAuthProof(authProof, userId, 'totp-proof')
-        if (!proofValid) {
-          logLoginAttempt(ip, userAgent, false, userId)
-          return null
-        }
-
-        const user = await prisma.user.findUnique({
-          where: { id: userId },
-        })
-
-        if (!user || !user.twoFactorEnabled) {
-          logLoginAttempt(ip, userAgent, false, userId)
-          return null
-        }
-
-        logLoginAttempt(ip, userAgent, true, userId)
-
-        return {
-          id: user.id,
-          email: user.email,
-          name: user.name,
-          role: user.role,
-        }
-      },
-    }),
-    Credentials({
-      id: 'credentials-webauthn',
-      name: 'credentials-webauthn',
-      credentials: {
-        userId: { label: 'User ID', type: 'text' },
-        authProof: { label: 'Auth Proof', type: 'text' },
-      },
-      async authorize(credentials, request) {
-        if (!credentials?.userId || !credentials?.authProof) {
-          return null
-        }
-
-        const userId = credentials.userId as string
-        const authProof = credentials.authProof as string
-        const ip = getClientIp(request?.headers)
-        const userAgent = getUserAgent(request?.headers)
-
-        const pendingToken = getCookieFromHeader(
-          request?.headers?.get('cookie'),
-          PENDING_2FA_COOKIE
-        )
-        const pending = verifyPending2FAToken(pendingToken)
-        if (!pending || pending.userId !== userId) {
-          logLoginAttempt(ip, userAgent, false, userId)
-          return null
-        }
-
-        const proofValid = await consumeAuthProof(authProof, userId, 'webauthn-proof')
-        if (!proofValid) {
-          logLoginAttempt(ip, userAgent, false, userId)
-          return null
-        }
-
-        const user = await prisma.user.findUnique({
-          where: { id: userId },
-        })
-
-        if (!user) {
-          logLoginAttempt(ip, userAgent, false, userId)
-          return null
-        }
-
-        logLoginAttempt(ip, userAgent, true, userId)
-
-        return {
-          id: user.id,
-          email: user.email,
-          name: user.name,
-          role: user.role,
-        }
-      },
-    }),
-  ],
-  callbacks: {
-    async jwt({ token, user }) {
-      if (user) {
-        token.id = user.id
-        token.role = user.role
-      }
-      return token
-    },
-    async session({ session, token }) {
-      if (session.user) {
-        session.user.id = token.id as string
-        session.user.role = token.role as 'ADMIN' | 'EDITOR'
-      }
-      return session
-    },
-  },
-})

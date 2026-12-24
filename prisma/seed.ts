@@ -1,12 +1,11 @@
 import 'dotenv/config'
+import { hashPassword } from 'better-auth/crypto'
 import { prisma } from '../src/lib/prisma'
-import { hash } from 'bcryptjs'
-import { securityConfig } from '../src/lib/security.config'
 
 async function main() {
   const adminEmail = process.env.ADMIN_EMAIL
   const adminPassword = process.env.ADMIN_PASSWORD
-  
+
   if (!adminEmail || !adminPassword) {
     console.error('Error: ADMIN_EMAIL and ADMIN_PASSWORD environment variables must be set')
     console.error('Example: ADMIN_EMAIL=admin@example.com ADMIN_PASSWORD=securepassword npx prisma db seed')
@@ -19,10 +18,46 @@ async function main() {
     create: {
       email: adminEmail,
       name: 'Admin User',
-      password: await hash(adminPassword, securityConfig.session.passwordHashRounds),
+      emailVerified: true,
       role: 'ADMIN',
     },
   })
+
+  // Prevent lockout if twoFactorEnabled is stale with no Better Auth two_factors row
+  const twoFactorCount = await prisma.twoFactor.count({
+    where: { userId: adminUser.id },
+  })
+  if (adminUser.twoFactorEnabled && twoFactorCount === 0) {
+    await prisma.user.update({
+      where: { id: adminUser.id },
+      data: { twoFactorEnabled: false },
+    })
+  }
+
+  // Always sync the credential password with ADMIN_PASSWORD so seed can rotate/recover it
+  const hashedPassword = await hashPassword(adminPassword)
+  const existingCredential = await prisma.account.findFirst({
+    where: {
+      userId: adminUser.id,
+      providerId: 'credential',
+    },
+  })
+
+  if (existingCredential) {
+    await prisma.account.update({
+      where: { id: existingCredential.id },
+      data: { password: hashedPassword },
+    })
+  } else {
+    await prisma.account.create({
+      data: {
+        accountId: adminUser.id,
+        providerId: 'credential',
+        userId: adminUser.id,
+        password: hashedPassword,
+      },
+    })
+  }
 
   await prisma.siteSettings.upsert({
     where: { id: 'default' },
@@ -31,7 +66,8 @@ async function main() {
       id: 'default',
       siteName: 'Nedcloud Solutions',
       siteTagline: 'Agentic AI & Infrastructure Consulting',
-      siteDescription: 'Expert consulting in Agentic AI, Infrastructure, and Full-Stack Development. 25+ years of experience in data centers, cloud, storage, and servers.',
+      siteDescription:
+        'Expert consulting in Agentic AI, Infrastructure, and Full-Stack Development. 25+ years of experience in data centers, cloud, storage, and servers.',
       email: 'info@nedcloudsolutions.nl',
       socialLinks: {
         linkedin: 'https://www.linkedin.com/in/michelvankessel',
@@ -98,7 +134,8 @@ async function main() {
       name: 'Dennis Wals',
       role: 'IT Infrastructure Lead',
       company: 'Enterprise Client',
-      content: 'Michel van Kessel is one of the best, if not the best Cisco ACI designer and troubleshooter in the Netherlands and played an integral part in successfully migrating our datacenters.',
+      content:
+        'Michel van Kessel is one of the best, if not the best Cisco ACI designer and troubleshooter in the Netherlands and played an integral part in successfully migrating our datacenters.',
       rating: 5,
       featured: true,
       approved: true,

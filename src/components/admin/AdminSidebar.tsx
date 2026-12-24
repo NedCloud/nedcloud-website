@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import {
   LayoutDashboard,
   Briefcase,
@@ -14,7 +14,7 @@ import {
   ChevronLeft,
   Settings,
 } from 'lucide-react'
-import { signOut } from 'next-auth/react'
+import { authClient } from '@/lib/auth-client'
 
 const navItems = [
   { href: '/admin', icon: LayoutDashboard, label: 'Dashboard' },
@@ -29,6 +29,18 @@ const navItems = [
 
 export function AdminSidebar() {
   const pathname = usePathname()
+  const router = useRouter()
+
+  const handleSignOut = async () => {
+    await authClient.signOut({
+      fetchOptions: {
+        onSuccess: () => {
+          router.push('/admin/login')
+          router.refresh()
+        },
+      },
+    })
+  }
 
   return (
     <aside className="w-64 min-h-screen bg-dark-900 border-r border-dark-700 flex flex-col">
@@ -42,9 +54,10 @@ export function AdminSidebar() {
       <nav className="flex-1 p-4">
         <ul className="space-y-1">
           {navItems.map((item) => {
-            const isActive = pathname === item.href || 
+            const isActive =
+              pathname === item.href ||
               (item.href !== '/admin' && pathname.startsWith(item.href))
-            
+
             return (
               <li key={item.href}>
                 <Link
@@ -66,7 +79,7 @@ export function AdminSidebar() {
 
       <div className="p-4 border-t border-dark-700">
         <button
-          onClick={() => signOut({ callbackUrl: `${window.location.origin}/admin/login` })}
+          onClick={handleSignOut}
           className="flex items-center gap-3 w-full px-4 py-3 rounded-lg text-gray-400 hover:text-white hover:bg-dark-800 transition-all"
         >
           <LogOut size={20} />

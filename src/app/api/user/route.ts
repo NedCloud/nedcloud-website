@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { auth } from '@/lib/auth'
+import { getRequestSession } from '@/lib/auth-session'
 import { prisma } from '@/lib/prisma'
 import { rateLimit } from '@/lib/rateLimit'
 import { logAPIRequest } from '@/lib/security-logger'
@@ -12,7 +12,7 @@ export async function PATCH(request: NextRequest) {
   const limitedResponse = await apiRateLimit(request)
   if (limitedResponse) return limitedResponse
 
-  const session = await auth()
+  const session = await getRequestSession(request)
 
   if (!session?.user?.email) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })

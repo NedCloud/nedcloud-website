@@ -4,120 +4,53 @@ This document describes all API endpoints for the Nedcloud Solutions website.
 
 ## Authentication
 
-All mutation endpoints (POST, PUT, DELETE) require authentication via NextAuth session.
+All mutation endpoints (POST, PUT, DELETE) require authentication via a Better Auth session.
 
 **Authenticated Request Example:**
 ```bash
 curl -X POST https://nedcloudsolutions.nl/api/services \
   -H "Content-Type: application/json" \
-  -H "Cookie: next-auth.session-token=..." \
+  -H "Cookie: __Secure-better-auth.session_token=..." \
   -d '{"title":"New Service","slug":"new-service","description":"..."}'
 ```
+*(In local HTTP development, the cookie name has no `__Secure-` prefix: `better-auth.session_token`.)*
 
 ## Rate Limiting
 
 | Route Type | Limit | Window |
 |------------|-------|--------|
 | API routes | 100 requests | 60 seconds |
-| Auth routes | 10 requests | 60 seconds |
+| Auth routes (Better Auth DB-backed) | 10-20 requests (per route) | 60 seconds |
 
 When rate limited, API returns `429 Too Many Requests` with `Retry-After` header.
 
 ---
 
-## 2FA Endpoints
+## Authentication Endpoints (Better Auth)
 
-### POST /api/2fa/setup
+### `/api/auth/[...all]`
 
-Generate TOTP secret and QR code for 2FA setup.
+Handled by Better Auth (`toNextJsHandler(auth)` in `src/app/api/auth/[...all]/route.ts`). Public sign-up is disabled (`disableSignUp: true`).
 
-**Authentication:** Required
+**Core Endpoints:**
+- `POST /api/auth/sign-in/email` - Sign in with email and password (redirects to 2FA when enabled)
+- `POST /api/auth/sign-out` - Sign out and revoke session
+- `GET /api/auth/get-session` - Get current session
+- `POST /api/auth/update-user` - Update profile name
+- `POST /api/auth/change-password` - Change password (supports `revokeOtherSessions`)
 
-**Response:**
-```json
-{
-  "secret": "JBSWY3DPEHPK3PXP",
-  "encryptedSecret": "iv:encrypted",
-  "qrCode": "data:image/png;base64,..."
-}
-```
+**Two-Factor Endpoints (`twoFactor` plugin):**
+- `POST /api/auth/two-factor/enable` - Start TOTP setup (requires `password`; returns `totpURI` + `backupCodes`)
+- `POST /api/auth/two-factor/verify-totp` - Verify 6-digit TOTP code (setup or login)
+- `POST /api/auth/two-factor/verify-backup-code` - Verify backup recovery code during login
+- `POST /api/auth/two-factor/disable` - Disable 2FA (requires `password`)
 
-### POST /api/2fa/verify
-
-Verify TOTP code and enable 2FA.
-
-**Authentication:** Required
-
-**Request:**
-```json
-{
-  "token": "123456",
-  "encryptedSecret": "iv:encrypted"
-}
-```
-
-**Response:**
-```json
-{
-  "success": true,
-  "backupCodes": ["A1B2C3D4", "E5F6G7H8"]
-}
-```
-
-### GET /api/2fa/status
-
-Get 2FA status for current user.
-
-**Authentication:** Required
-
-**Response:**
-```json
-{
-  "enabled": true,
-  "verifiedAt": "2026-02-17T10:00:00.000Z"
-}
-```
-
-### POST /api/2fa/disable
-
-Disable 2FA for current user.
-
-**Authentication:** Required
-
-**Request:**
-```json
-{
-  "token": "123456"
-}
-```
-
-### POST /api/2fa/login
-
-Verify 2FA during login flow.
-
-**Authentication:** Not required
-
-**Request:**
-```json
-{
-  "email": "admin@example.com",
-  "token": "123456"
-}
-```
-
----
-
-## Authentication Endpoints
-
-### POST /api/auth/[...all]
-
-NextAuth v5 handlers for authentication.
-
-**Endpoints:**
-- `POST /api/auth/signin/credentials` - Sign in with credentials
-- `POST /api/auth/signout` - Sign out
-- `GET /api/auth/session` - Get current session
-- `GET /api/auth/csrf` - Get CSRF token
+**Passkey Endpoints (`@better-auth/passkey` plugin):**
+- `GET /api/auth/passkey/list-user-passkeys` - List current user's passkeys
+- `POST /api/auth/passkey/generate-register-options` / `verify-registration` - Register a passkey
+- `POST /api/auth/passkey/generate-authenticate-options` / `verify-authentication` - Passwordless passkey sign-in
+- `POST /api/auth/passkey/update-passkey` - Rename a passkey
+- `POST /api/auth/passkey/delete-passkey` - Delete a passkey
 
 ---
 
@@ -418,19 +351,7 @@ Update current user profile.
 }
 ```
 
-### POST /api/user/password
-
-Change password.
-
-**Authentication:** Required
-
-**Request:**
-```json
-{
-  "currentPassword": "oldpassword",
-  "newPassword": "newpassword"
-}
-```
+*(Password changes are handled by Better Auth at `POST /api/auth/change-password`.)*
 
 ---
 

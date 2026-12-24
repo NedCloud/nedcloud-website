@@ -13,7 +13,8 @@ This directory contains Playwright E2E tests for WebAuthn functionality.
    - `ADMIN_EMAIL` - Admin user email
    - `ADMIN_PASSWORD` - Admin user password
    - `DATABASE_URL` - PostgreSQL connection string
-   - `NEXTAUTH_SECRET` - JWT encryption secret
+   - `BETTER_AUTH_SECRET` - Better Auth encryption/signing secret
+   - `BETTER_AUTH_URL` - Application base URL (e.g., `http://localhost:3000`)
 
 3. **Database is running**:
    ```bash
@@ -51,14 +52,18 @@ npx playwright test e2e/webauthn.spec.ts --debug
 
 ### `webauthn.spec.ts`
 
-Tests the complete WebAuthn flow:
+Tests the complete Better Auth passkey flow:
 
-1. **Setup**: Creates admin user with TOTP enabled
-2. **TOTP Login**: Logs in with password + TOTP code
-3. **Registration**: Registers virtual security key in settings
-4. **Logout**: Signs out
-5. **WebAuthn Login**: Logs in with password + WebAuthn
-6. **Assertions**: Verifies credential persistence and successful authentication
+1. **Setup**: Resets admin user credentials via `scripts/e2e-db-helper.ts`
+2. **Password Login**: Logs in with email + password on `/admin/login`
+3. **Registration**: Registers a virtual passkey in `/admin/settings`
+4. **Logout**: Signs out via sidebar
+5. **Passkey Sign-In**: Signs in passwordlessly via **Sign in with Passkey** on `/admin/login`
+6. **Assertions**: Verifies credential persistence, dashboard access, and unauthenticated redirect
+
+### `2fa-totp-regression.spec.ts`
+
+Tests the Better Auth TOTP & backup code flow via `/api/auth/two-factor/*` and `/admin/verify-2fa`.
 
 ### Virtual Authenticator
 

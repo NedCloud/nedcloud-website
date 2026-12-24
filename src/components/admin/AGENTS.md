@@ -39,12 +39,13 @@ All at `/api/[resource]/[id?]`:
 - DELETE → remove
 - GET `?all=true` → all records (admin), else filtered by published/approved
 
-## 2FA in SettingsManager
+## 2FA & Passkeys in SettingsManager
 
-Enable/disable two-factor authentication:
-- Enable: GET `/api/2fa/setup` → QR code → POST `/api/2fa/verify`
-- Disable: POST `/api/2fa/disable` with verification code
-- Status: GET `/api/2fa/status` on mount
+Managed via `authClient` (`src/lib/auth-client.ts`) backed by Better Auth (`/api/auth/[...all]`):
+- Profile / Password: `authClient.updateUser({ name })`, `authClient.changePassword({ currentPassword, newPassword, revokeOtherSessions: true })`
+- TOTP Enable: `authClient.twoFactor.enable({ password })` → QR code via `qrcode` → `authClient.twoFactor.verifyTotp({ code })`
+- TOTP Disable: `authClient.twoFactor.disable({ password })`
+- Passkeys: `authClient.passkey.listUserPasskeys()`, `authClient.passkey.addPasskey({ name })`, `authClient.passkey.deletePasskey({ id })`
 
 ## Styling
 

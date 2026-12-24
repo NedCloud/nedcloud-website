@@ -1,22 +1,15 @@
-import { hash } from 'bcryptjs'
+import 'dotenv/config'
+import { hashPassword } from 'better-auth/crypto'
 import { prisma } from '../src/lib/prisma'
-import {
-  encryptSecret,
-  generateBackupCodes,
-  generateTOTPSecret,
-  hashBackupCodes,
-} from '../src/lib/totp'
-import { securityConfig } from '../src/lib/security.config'
 
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD
-const NEXTAUTH_SECRET = process.env.NEXTAUTH_SECRET
 
 type Command = 'setup-user' | 'cleanup-credentials' | 'count-credentials' | 'reset-auth'
 
 interface SetupResult {
   success: true
-  secret: string
+  userId: string
 }
 
 interface CleanupResult {
@@ -32,54 +25,67 @@ interface CountResult {
 
 interface ResetResult {
   success: true
-  credentialsDeleted: number
+  passkeysDeleted: number
 }
 
 type Result = SetupResult | CleanupResult | CountResult | ResetResult
 
-function getEnv(): { email: string; password: string; nextauthSecret: string } {
+function getEnv(): { email: string; password: string } {
   if (!ADMIN_EMAIL) {
     throw new Error('ADMIN_EMAIL environment variable is not set')
   }
   if (!ADMIN_PASSWORD) {
     throw new Error('ADMIN_PASSWORD environment variable is not set')
   }
-  if (!NEXTAUTH_SECRET) {
-    throw new Error('NEXTAUTH_SECRET environment variable is not set')
-  }
 
-  return { email: ADMIN_EMAIL, password: ADMIN_PASSWORD, nextauthSecret: NEXTAUTH_SECRET }
+  return { email: ADMIN_EMAIL, password: ADMIN_PASSWORD }
 }
 
 async function setupUser(): Promise<SetupResult> {
-  const { email, password, nextauthSecret } = getEnv()
+  const { email, password } = getEnv()
 
-  const secret = generateTOTPSecret()
-  const encryptedSecret = encryptSecret(secret, nextauthSecret)
-  const backupCodes = generateBackupCodes(8)
-  const hashedBackupCodes = hashBackupCodes(backupCodes)
-  const passwordHashRounds = securityConfig.session.passwordHashRounds
-
-  await prisma.user.upsert({
+  const user = await prisma.user.upsert({
     where: { email },
     update: {
-      password: await hash(password, passwordHashRounds),
-      twoFactorEnabled: true,
-      twoFactorSecret: encryptedSecret,
-      twoFactorBackupCodes: hashedBackupCodes,
+      emailVerified: true,
+      role: 'ADMIN',
+      twoFactorEnabled: false,
     },
     create: {
       email,
       name: 'Admin User',
-      password: await hash(password, passwordHashRounds),
+      emailVerified: true,
       role: 'ADMIN',
-      twoFactorEnabled: true,
-      twoFactorSecret: encryptedSecret,
-      twoFactorBackupCodes: hashedBackupCodes,
+      twoFactorEnabled: false,
     },
   })
 
-  return { success: true, secret }
+  const hashedPassword = await hashPassword(password)
+  const existingAccount = await prisma.account.findFirst({
+    where: { userId: user.id, providerId: 'credential' },
+  })
+
+  if (existingAccount) {
+    await prisma.account.update({
+      where: { id: existingAccount.id },
+      data: { password: hashedPassword },
+    })
+  } else {
+    await prisma.account.create({
+      data: {
+        accountId: user.id,
+        providerId: 'credential',
+        userId: user.id,
+        password: hashedPassword,
+      },
+    })
+  }
+
+  await prisma.twoFactor.deleteMany({ where: { userId: user.id } })
+  await prisma.session.deleteMany({ where: { userId: user.id } })
+  await prisma.rateLimit.deleteMany({})
+
+  return { success: true, userId: user.id }
 }
 
 async function cleanupCredentials(): Promise<CleanupResult> {
@@ -94,7 +100,7 @@ async function cleanupCredentials(): Promise<CleanupResult> {
     return { success: true, deletedCount: 0 }
   }
 
-  const result = await prisma.webAuthnCredential.deleteMany({
+  const result = await prisma.passkey.deleteMany({
     where: { userId: user.id },
   })
 
@@ -113,15 +119,15 @@ async function countCredentials(): Promise<CountResult> {
     return { success: true, count: 0, names: [] }
   }
 
-  const credentials = await prisma.webAuthnCredential.findMany({
+  const passkeys = await prisma.passkey.findMany({
     where: { userId: user.id },
     select: { name: true },
   })
 
   return {
     success: true,
-    count: credentials.length,
-    names: credentials.map(c => c.name ?? null),
+    count: passkeys.length,
+    names: passkeys.map((pk) => pk.name ?? null),
   }
 }
 
@@ -134,24 +140,22 @@ async function resetAuth(): Promise<ResetResult> {
   })
 
   if (!user) {
-    return { success: true, credentialsDeleted: 0 }
+    return { success: true, passkeysDeleted: 0 }
   }
 
+  await prisma.twoFactor.deleteMany({ where: { userId: user.id } })
+  await prisma.session.deleteMany({ where: { userId: user.id } })
+  await prisma.rateLimit.deleteMany({})
   await prisma.user.update({
     where: { id: user.id },
-    data: {
-      twoFactorEnabled: false,
-      twoFactorSecret: null,
-      twoFactorBackupCodes: [],
-      twoFactorVerifiedAt: null,
-    },
+    data: { twoFactorEnabled: false },
   })
 
-  const result = await prisma.webAuthnCredential.deleteMany({
+  const result = await prisma.passkey.deleteMany({
     where: { userId: user.id },
   })
 
-  return { success: true, credentialsDeleted: result.count }
+  return { success: true, passkeysDeleted: result.count }
 }
 
 async function run(): Promise<void> {
@@ -187,7 +191,7 @@ run()
   .then(() => {
     void prisma.$disconnect()
   })
-  .catch(error => {
+  .catch((error) => {
     console.error(
       JSON.stringify({
         success: false,

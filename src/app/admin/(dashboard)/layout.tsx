@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
 import { JetBrains_Mono } from 'next/font/google'
-import { auth } from '@/lib/auth'
+import { getServerSession } from '@/lib/auth-session'
 import { AdminSidebar } from '@/components/admin/AdminSidebar'
 
 const jetbrainsMono = JetBrains_Mono({
@@ -14,7 +14,7 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode
 }) {
-  const session = await auth()
+  const session = await getServerSession()
 
   if (!session?.user) {
     redirect('/admin/login')
