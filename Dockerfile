@@ -14,12 +14,11 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
 ENV NEXT_TELEMETRY_DISABLED=1
-ARG DATABASE_URL
-ARG NEXTAUTH_SECRET
-ARG NEXTAUTH_URL
+# Placeholder only for `prisma generate`; real runtime secrets are injected via env_file/environment
+ARG DATABASE_URL=postgresql://build:build@localhost:5432/build
+ARG NEXTAUTH_URL=http://localhost:3000
 
 ENV DATABASE_URL=${DATABASE_URL}
-ENV NEXTAUTH_SECRET=${NEXTAUTH_SECRET}
 ENV NEXTAUTH_URL=${NEXTAUTH_URL}
 
 RUN npx prisma generate
@@ -41,7 +40,7 @@ COPY --from=builder /app/.next/static ./.next/static
 COPY --from=builder /app/prisma ./prisma
 COPY --from=builder /app/src/generated/prisma ./src/generated/prisma
 
-RUN chown -R nextjs:nodejs /app
+RUN mkdir -p /app/logs && chown -R nextjs:nodejs /app
 
 USER nextjs
 

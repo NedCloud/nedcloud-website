@@ -7,10 +7,8 @@ services:
       - .env.local
     environment:
       POSTGRES_USER: ${DB_USER:-nedcloud}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-nedcloud_dev}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set (run with --env-file .env.local)}
       POSTGRES_DB: ${DB_NAME:-nedcloud}
-    ports:
-      - "${DB_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -19,18 +17,41 @@ services:
       timeout: 5s
       retries: 5
 
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: builder
+    container_name: nedcloud-migrate
+    profiles:
+      - migrate
+    env_file:
+      - .env.local
+    environment:
+      DATABASE_URL: postgresql://${DB_USER:-nedcloud}:${DB_PASSWORD:?DB_PASSWORD must be set (run with --env-file .env.local)}@postgres:5432/${DB_NAME:-nedcloud}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: ["npx", "prisma", "migrate", "deploy"]
+
   app:
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        DATABASE_URL: postgresql://build:build@localhost:5432/build
+        NEXTAUTH_URL: ${NEXTAUTH_URL:-http://localhost:3000}
     container_name: nedcloud-app
     restart: unless-stopped
     env_file:
       - .env.local
     ports:
-      - "${APP_PORT:-3000}:3000"
+      - "${APP_BIND_IP:-127.0.0.1}:${APP_PORT:-3000}:3000"
     environment:
-      DATABASE_URL: postgresql://${DB_USER:-nedcloud}:${DB_PASSWORD:-nedcloud_dev}@postgres:5432/${DB_NAME:-nedcloud}
+      DATABASE_URL: postgresql://${DB_USER:-nedcloud}:${DB_PASSWORD:?DB_PASSWORD must be set (run with --env-file .env.local)}@postgres:5432/${DB_NAME:-nedcloud}
+      SECURITY_LOG_DIR: /app/logs
+    volumes:
+      - ./logs:/app/logs
     depends_on:
       postgres:
         condition: service_healthy
