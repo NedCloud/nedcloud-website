@@ -34,7 +34,7 @@ gzip -t nedcloud_*.sql.gz && echo "OK"
    docker exec nedcloud-db psql -U nedcloud -d nedcloud -c "\dt"
    ```
 
-*(Alternatively, `scripts/backup.sh` automates `pg_dump | gzip` + `gzip -t` + 7-day cleanup using `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, writing to `/backups`.)*
+*(Alternatively, `scripts/backup.sh` automates `pg_dump`, `gzip`, `gzip -t`, `chmod 600`, and retention cleanup via `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, optional `BACKUP_DIR` [default `/backups`], and `RETENTION_DAYS` [default `7`]. `scripts/restore.sh` validates with `gzip -t`, recreates the DB, and restores with `gunzip -c ... | psql -v ON_ERROR_STOP=1`.)*
 
 ---
 
@@ -51,9 +51,9 @@ Do these 4 steps in order:
    ```
 2. **Stop the stack and remove the old volume** *(only after step 1 prints `Backup OK`)*:
    ```bash
-   docker compose --env-file .env.local down
-   docker volume rm nedcloud-website_postgres_data
+   docker compose --env-file .env.local down -v
    ```
+   *(Or check the exact volume name with `docker volume ls` and remove only `<project>_postgres_data` if you want to keep other volumes.)*
 3. **Start PostgreSQL 19** (initializes fresh `/var/lib/postgresql/19/docker`):
    ```bash
    docker compose --env-file .env.local up -d postgres

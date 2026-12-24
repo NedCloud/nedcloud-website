@@ -2,12 +2,17 @@ import { NextRequest, NextResponse } from 'next/server'
 import { securityConfig } from './security.config'
 import { getClientIp } from './request'
 
-const { windowMs, apiMaxRequests, authMaxRequests } = securityConfig.rateLimit
+const { windowMs, apiMaxRequests, authMaxRequests, contactMaxRequests } = securityConfig.rateLimit
 
 const rateLimitStore = new Map<string, { count: number; resetTime: number }>()
 
-export function rateLimit(type: 'api' | 'auth' = 'api') {
-  const maxRequests = type === 'auth' ? authMaxRequests : apiMaxRequests
+export function rateLimit(type: 'api' | 'auth' | 'contact' = 'api') {
+  const maxRequests =
+    type === 'auth'
+      ? authMaxRequests
+      : type === 'contact'
+        ? contactMaxRequests
+        : apiMaxRequests
   
   return async function(request: NextRequest): Promise<NextResponse | null> {
     const ip = getClientIp(request.headers)

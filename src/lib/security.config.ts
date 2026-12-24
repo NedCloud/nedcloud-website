@@ -3,6 +3,7 @@ export const securityConfig = {
     windowMs: 60 * 1000,
     apiMaxRequests: 100,
     authMaxRequests: 10,
+    contactMaxRequests: 5,
   },
   
   validation: {

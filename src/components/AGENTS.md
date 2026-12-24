@@ -1,8 +1,6 @@
 # Components
 
-**Generated:** 2026-05-21T22:55:40Z
-**Commit:** b1c799c
-**Purpose:** Organized component hierarchy for UI elements.
+**Purpose:** Organized component hierarchy for UI elements, sections, layout, and admin CMS managers.
 
 ## STRUCTURE
 
@@ -19,41 +17,23 @@ components/
 │   └── TestimonialsManager.tsx
 ├── layout/
 │   ├── Header.tsx
-│   └── Footer.tsx
+│   └── Footer.tsx              # Async Server Component (reads SiteSettings + Services)
 ├── sections/
-│   ├── Contact.tsx
+│   ├── Contact.tsx             # Client form (receives email/location props from DB)
 │   ├── Hero.tsx
-│   ├── Projects.tsx
-│   ├── Services.tsx
-│   └── Testimonials.tsx
+│   ├── Projects.tsx            # Async Server Component (reads PostgreSQL)
+│   ├── Services.tsx            # Async Server Component (reads PostgreSQL)
+│   └── Testimonials.tsx        # Async Server Component (reads PostgreSQL)
 └── ui/
+    ├── BrandIcons.tsx          # LinkedIn & GitHub SVG icons
     ├── Button.tsx
     ├── Card.tsx
     └── Input.tsx
 ```
 
-## WHERE TO LOOK
-
-| Task | Location |
-|------|----------|
-| Add new project manager | admin/ProjectsManager.tsx |
-| Update header navigation | layout/Header.tsx |
-| Create contact form section | sections/Contact.tsx |
-| Implement modal editing logic | admin/*Manager.tsx |
-| Adjust primary button styling | ui/Button.tsx |
-
 ## CONVENTIONS
 
-- Server Components by default; 'use client' only for interactive stateful components
-- Use Tailwind classes for all styling (e.g., text-neon-blue, bg-dark-800)
-- Isolate modal state controls (isModalOpen, editingItem) within manager components
-- Import from @/components using path aliases for all component references
-- Atomic structure: UI primitives in ui/, sections composed from them
-
-## ANTI-PATTERNS
-
-- Never hardcode color values or static styles; rely solely on Tailwind classes
-- Avoid business logic inside presentational UI components
-- Do not embed API endpoints or secrets in component files
-- Skip inline styles for dynamic theming
-- Never import directly from src/app; restrict imports to @/components or local paths
+- Server Components by default; `'use client'` only for interactive stateful components
+- Use Tailwind classes for all styling (e.g., `text-neon-blue`, `bg-dark-800`)
+- Import animations from `motion/react`
+- Import via `@/components/...` path alias

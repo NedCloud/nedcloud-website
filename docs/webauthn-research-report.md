@@ -1,3 +1,5 @@
+> **Superseded:** This historical research report describes an older NextAuth v5 + custom `/api/webauthn/*` design that has been **removed**. Passkeys are now implemented via **`@better-auth/passkey`** at `/api/auth/passkey/*`. See [docs/2fa-implementation.md](2fa-implementation.md) for current docs.
+
 # WebAuthn / FIDO2 Integration Research Report
 
 **Stack:** Next.js 16 App Router, TypeScript 6, NextAuth v5 beta, Prisma 7, PostgreSQL  

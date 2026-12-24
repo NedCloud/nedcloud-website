@@ -7,6 +7,7 @@ import { rateLimit } from '@/lib/rateLimit'
 import { logAPIRequest, logFormSubmission } from '@/lib/security-logger'
 
 const apiRateLimit = rateLimit('api')
+const contactRateLimit = rateLimit('contact')
 const MIN_FORM_TIME_MS = 2000
 
 function getClientIp(request: NextRequest): string {
@@ -78,7 +79,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const limitedResponse = await apiRateLimit(request)
+  const limitedResponse = await contactRateLimit(request)
   if (limitedResponse) return limitedResponse
 
   try {

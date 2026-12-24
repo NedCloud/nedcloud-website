@@ -65,7 +65,7 @@ npm run dev                               # 4. Start app
    openssl rand -base64 32   # BETTER_AUTH_SECRET
    openssl rand -hex 18      # DB_PASSWORD (URL-safe)
    ```
-   > **Check:** Keep `DATABASE_URL` host as `localhost` for local dev. Set a strong `ADMIN_PASSWORD`.
+   > **Check:** Put the **exact same `DB_PASSWORD`** inside `DATABASE_URL` (`postgresql://nedcloud:<DB_PASSWORD>@localhost:5432/nedcloud`). Host-side Prisma commands read `DATABASE_URL` directly. Also set a strong `ADMIN_PASSWORD`.
 
 4. **Start PostgreSQL 19:**
    ```bash
@@ -153,7 +153,7 @@ npm run dev                               # 4. Start app
 | Auth & sessions | Better Auth 1.7, DB-backed sessions, `scrypt` password hashing, self-signup disabled |
 | 2FA & Passkeys | TOTP + single-use backup codes + DB lockout; WebAuthn passkeys via `@better-auth/passkey` |
 | Roles | `ADMIN` (full access + contacts + site settings) and `EDITOR` (content CRUD only) |
-| Rate limiting | Better Auth DB-backed (`rate_limits` table) for `/api/auth/*`; `rateLimit.ts` (100/min) for CMS routes |
+| Rate limiting | Better Auth DB-backed (`rate_limits`) for `/api/auth/*` (10–60/min); `rateLimit.ts` for CMS (100/min) and contact form (5/min) |
 | Input & XSS | Zod schemas (`validations.ts`) + DOMPurify v4 (`sanitize.ts`) |
 | Draft privacy | `GET /api/*/[id]` returns `404` for unpublished/unapproved items unless signed in as `ADMIN`/`EDITOR` |
 | Proxy headers | Reverse proxy must **overwrite** `X-Real-IP` / `X-Forwarded-For` and set `X-Forwarded-Proto: https` + `X-Forwarded-Host` |

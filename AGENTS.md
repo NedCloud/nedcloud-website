@@ -100,15 +100,15 @@ docs/
 - **Two-Factor Authentication (2FA)**: `twoFactor` plugin (TOTP, encrypted secrets, backup codes, DB lockout)
 - **Passkeys (WebAuthn)**: `@better-auth/passkey` plugin (passwordless sign-in + hardware/platform keys)
 - **Admin protection**: `src/proxy.ts` performs optimistic cookie redirect; `src/app/admin/(dashboard)/layout.tsx` enforces `getServerSession()`; `src/app/admin/login/layout.tsx` and `src/app/admin/verify-2fa/layout.tsx` redirect validated sessions to `/admin`
-- **API authentication**: Mutation routes call `getRequestSession(request)` + `requireRole(session, ...)`
+- **API authentication**: Protected mutation routes call `getRequestSession(request)` + `requireRole(session, ...)` (**exceptions:** public `POST /api/contact`, Better Auth `/api/auth/*`, dev-only `POST /api/test/clear-rate-limit`)
 - **Account recovery**: `USER_EMAIL=... USER_PASSWORD=... [RESET_2FA=true] npx tsx scripts/set-user-password.ts`
 
 ### Rate Limiting
-- **Auth routes (`/api/auth/*`)**: Better Auth DB-backed limiter (`rate_limits` table)
-- **CMS API routes**: `src/lib/rateLimit.ts` (100 req/min/IP, reads `X-Real-IP` first)
+- **Auth routes (`/api/auth/*`)**: Better Auth DB-backed limiter (`rate_limits` table; 60/min default, 10/min sign-in/2FA/password, 20/min passkeys; returns `X-Retry-After`)
+- **CMS API routes**: `src/lib/rateLimit.ts` (100 req/min/IP; `POST /api/contact` is 5 req/min/IP; reads `X-Real-IP` first; returns `Retry-After`)
 
 ### Environment Variables
-- `.env.local` contains: `DATABASE_URL`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `WEBAUTHN_RP_ID`, `WEBAUTHN_RP_NAME`, `WEBAUTHN_ORIGIN`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `APP_BIND_IP`
+- `.env.local` contains: `DATABASE_URL`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `WEBAUTHN_RP_ID`, `WEBAUTHN_RP_NAME`, `WEBAUTHN_ORIGIN`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `APP_BIND_IP`, `APP_PORT`, and optional `SECURITY_LOG_DIR`
 - Never commit `.env.local` - already in `.gitignore`
 - Generate secrets: `openssl rand -base64 32`
 

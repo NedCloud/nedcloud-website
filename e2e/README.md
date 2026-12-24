@@ -77,8 +77,8 @@ Uses Chrome DevTools Protocol (CDP) to simulate a hardware security key:
 ## Test Data
 
 Tests automatically:
-- Clean up WebAuthn credentials after each run
-- Generate TOTP secrets using `otplib`
+- Clean up WebAuthn/passkey credentials after each suite run (`afterAll` in `webauthn.spec.ts`)
+- Reset auth state before each TOTP test (`setup-user` in `2fa-totp-regression.spec.ts`)
 - Use the seeded admin credentials from `.env.local`
 
 ## Troubleshooting

@@ -37,6 +37,8 @@ Request → proxy.ts → rateLimit.ts → getRequestSession() / requireRole() �
 ## Security Config
 
 Edit `security.config.ts` to adjust:
-- Rate limits: API 100/min, Auth 10/min (Better Auth DB-backed rules live in `auth.ts`)
+- CMS rate limits: API 100/min (`rateLimit('api')`), Contact form 5/min (`rateLimit('contact')`)
 - Validation length limits
 - HSTS: `max-age=63072000; includeSubDomains; preload`
+
+Auth rate limits (`/api/auth/*`) are configured in `src/lib/auth.ts` (DB-backed: 60/min default, 10/min on sign-in/2FA/password change, 20/min on passkeys).

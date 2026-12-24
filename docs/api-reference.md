@@ -4,7 +4,10 @@ This document describes all API endpoints for the Nedcloud Solutions website.
 
 ## Authentication
 
-All mutation endpoints (POST, PUT, DELETE) require authentication via a Better Auth session.
+All CMS mutation endpoints (`POST`, `PUT`, `PATCH`, `DELETE`) require a Better Auth session **except**:
+- `POST /api/contact` (public contact form submission)
+- `/api/auth/*` (handled by Better Auth; public sign-up is disabled)
+- `POST /api/test/clear-rate-limit` (dev only; returns `404` in production)
 
 **Authenticated Request Example:**
 ```bash
@@ -17,12 +20,15 @@ curl -X POST https://nedcloudsolutions.nl/api/services \
 
 ## Rate Limiting
 
-| Route Type | Limit | Window |
-|------------|-------|--------|
-| API routes | 100 requests | 60 seconds |
-| Auth routes (Better Auth DB-backed) | 10-20 requests (per route) | 60 seconds |
+| Route Type | Limit | Window | Header |
+| :--- | :--- | :--- | :--- |
+| CMS API routes (`rateLimit.ts`) | 100 requests/IP | 60 seconds | `Retry-After` |
+| Contact form `POST /api/contact` | 5 requests/IP | 60 seconds | `Retry-After` |
+| Auth routes default (Better Auth DB-backed) | 60 requests/IP | 60 seconds | `X-Retry-After` |
+| Auth `/sign-in/email`, `/two-factor/*`, `/change-password` | 10 requests/IP | 60 seconds | `X-Retry-After` |
+| Auth `/passkey/*` | 20 requests/IP | 60 seconds | `X-Retry-After` |
 
-When rate limited, API returns `429 Too Many Requests` with `Retry-After` header.
+Rate-limited requests return `429 Too Many Requests`.
 
 ---
 
@@ -61,7 +67,7 @@ Handled by Better Auth (`toNextJsHandler(auth)` in `src/app/api/auth/[...all]/ro
 List all services.
 
 **Query Parameters:**
-- `all=true` - Return all services (admin only, requires auth)
+- `all=true` - Return all items (requires authenticated `ADMIN`/`EDITOR` session)
 
 **Response:**
 ```json
@@ -121,7 +127,7 @@ Delete a service.
 List all projects.
 
 **Query Parameters:**
-- `all=true` - Return all projects (admin only)
+- `all=true` - Return all projects (requires authenticated `ADMIN`/`EDITOR` session)
 
 ### POST /api/projects
 
@@ -164,7 +170,7 @@ Delete a project.
 List all blog posts.
 
 **Query Parameters:**
-- `all=true` - Return all posts (admin only)
+- `all=true` - Return all posts (requires authenticated `ADMIN`/`EDITOR` session)
 
 ### POST /api/blog
 
@@ -203,7 +209,7 @@ Delete a blog post.
 List testimonials.
 
 **Query Parameters:**
-- `all=true` - Return all testimonials (admin only)
+- `all=true` - Return all testimonials (requires authenticated `ADMIN`/`EDITOR` session)
 - Default: Returns only approved, featured testimonials
 
 ### POST /api/testimonials
@@ -243,7 +249,7 @@ Delete a testimonial.
 List team members.
 
 **Query Parameters:**
-- `all=true` - Return all members (admin only)
+- `all=true` - Return all members (requires authenticated `ADMIN`/`EDITOR` session)
 
 ### POST /api/team
 
@@ -281,25 +287,51 @@ Delete a team member.
 
 ### GET /api/health
 
-Returns application and database health status.
+Returns database connectivity status.
 
 **Authentication:** None
 
 **Response (healthy):**
 ```json
 {
-  "status": "healthy",
-  "checks": {
-    "database": true,
-    "timestamp": "2026-06-17T10:00:00.000Z",
-    "uptime": 12345.67,
-    "environment": "production",
-    "version": "1.0.0"
-  }
+  "status": "healthy"
 }
 ```
 
-**Response (unhealthy):** Returns status `503` when database is unreachable.
+**Response (unhealthy):** Returns status `503` with `{ "status": "unhealthy" }` when the database is unreachable.
+
+---
+
+## Site Settings Endpoints
+
+### GET /api/settings
+
+Returns public site settings (`siteName`, `siteTagline`, `siteDescription`, `email`, `phone`, `address`, `socialLinks`).
+
+**Authentication:** None
+
+### PUT /api/settings
+
+Updates site settings (validated via `siteSettingsSchema`) and revalidates the root layout.
+
+**Authentication:** Required (`ADMIN` only)
+
+**Request:**
+```json
+{
+  "siteName": "Nedcloud Solutions",
+  "siteTagline": "Agentic AI & Infrastructure Consulting",
+  "siteDescription": "...",
+  "email": "info@nedcloudsolutions.nl",
+  "phone": null,
+  "address": "Netherlands",
+  "socialLinks": {
+    "linkedin": "https://www.linkedin.com/in/...",
+    "github": "https://github.com/...",
+    "twitter": null
+  }
+}
+```
 
 ---
 
@@ -309,11 +341,11 @@ Returns application and database health status.
 
 List contact submissions.
 
-**Authentication:** Required (ADMIN/EDITOR)
+**Authentication:** Required (`ADMIN` only)
 
 ### POST /api/contact
 
-Submit a contact form (public endpoint).
+Submit a contact form (public endpoint, rate-limited to `5/min/IP`, honeypot + 2s timing check).
 
 **Request:**
 ```json
@@ -326,13 +358,17 @@ Submit a contact form (public endpoint).
 }
 ```
 
-### PUT /api/contact/[id]
+### GET /api/contact/[id]
 
-Update contact submission status.
+Fetch a single contact submission (`ADMIN` only).
+
+### PATCH /api/contact/[id]
+
+Update contact submission status (`new`, `read`, `replied`, `archived`) (`ADMIN` only).
 
 ### DELETE /api/contact/[id]
 
-Delete a contact submission.
+Delete a contact submission (`ADMIN` only).
 
 ---
 
