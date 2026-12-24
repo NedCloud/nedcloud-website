@@ -47,8 +47,8 @@ Handled by Better Auth (`toNextJsHandler(auth)` in `src/app/api/auth/[...all]/ro
 
 **Passkey Endpoints (`@better-auth/passkey` plugin):**
 - `GET /api/auth/passkey/list-user-passkeys` - List current user's passkeys
-- `POST /api/auth/passkey/generate-register-options` / `verify-registration` - Register a passkey
-- `POST /api/auth/passkey/generate-authenticate-options` / `verify-authentication` - Passwordless passkey sign-in
+- `GET /api/auth/passkey/generate-register-options` / `POST /api/auth/passkey/verify-registration` - Register a passkey
+- `GET /api/auth/passkey/generate-authenticate-options` / `POST /api/auth/passkey/verify-authentication` - Passwordless passkey sign-in
 - `POST /api/auth/passkey/update-passkey` - Rename a passkey
 - `POST /api/auth/passkey/delete-passkey` - Delete a passkey
 

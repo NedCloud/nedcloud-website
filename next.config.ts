@@ -3,7 +3,7 @@ import type { NextConfig } from 'next'
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   output: process.env.NODE_ENV === 'production' ? 'standalone' : undefined,
-  allowedDevOrigins: ['192.168.0.204', 'www.nedcloudsolutions.nl', 'nedcloudsolutions.nl', '127.0.0.1'],
+  allowedDevOrigins: ['192.168.10.200', 'www.nedcloudsolutions.nl', 'nedcloudsolutions.nl', '127.0.0.1'],
 
   images: {
     remotePatterns: [
@@ -60,12 +60,12 @@ const nextConfig: NextConfig = {
             value: [
               "default-src 'self'",
               process.env.NODE_ENV === 'production'
-                ? "script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com"
-                : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com",
+                ? "script-src 'self' 'unsafe-inline'"
+                : "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
               "style-src 'self' 'unsafe-inline'",
               "img-src 'self' data: https:",
               "font-src 'self' data:",
-              "connect-src 'self' https: https://cloudflareinsights.com",
+              "connect-src 'self' https:",
               "frame-ancestors 'self'",
               "base-uri 'self'",
               "form-action 'self'",

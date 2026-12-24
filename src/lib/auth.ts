@@ -62,7 +62,7 @@ export const auth = betterAuth({
       origin,
       authenticatorSelection: {
         userVerification: 'required',
-        residentKey: 'preferred',
+        residentKey: 'required',
       },
     }),
     nextCookies(),

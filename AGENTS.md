@@ -21,11 +21,15 @@ src/
 │   │   ├── health/           # Health check endpoint
 │   │   ├── projects/[id?]/   # Projects CRUD
 │   │   ├── services/[id?]/   # Services CRUD
+│   │   ├── settings/         # SiteSettings GET/PUT (ADMIN-only PUT)
 │   │   ├── team/[id?]/       # Team members CRUD
 │   │   ├── test/             # Dev-only clear-rate-limit endpoint
 │   │   ├── testimonials/[id?]/ # Testimonials CRUD
 │   │   └── user/             # User profile PATCH
-│   └── services/[slug]/      # Service detail page
+│   ├── blog/[slug]/          # Dynamic blog post detail page
+│   ├── projects/[slug]/      # Dynamic project detail page
+│   ├── services/[slug]/      # Service detail page
+│   └── sitemap.ts            # Dynamic XML sitemap from PostgreSQL
 ├── components/
 │   ├── admin/                # CRUD managers for CMS (modal pattern)
 │   ├── layout/               # Header, Footer
@@ -36,6 +40,7 @@ src/
 │   ├── auth-client.ts        # Better Auth React client (twoFactorClient, passkeyClient)
 │   ├── auth-session.ts       # getServerSession() / getRequestSession()
 │   ├── prisma.ts             # Prisma client singleton (driver adapter)
+│   ├── site-settings.ts      # Request-cached SiteSettings reader (React cache())
 │   ├── sanitize.ts           # DOMPurify HTML sanitization
 │   ├── security-logger.ts    # Security event logging (SECURITY_LOG_DIR)
 │   ├── rateLimit.ts          # Rate limiting middleware for CMS API routes
@@ -121,6 +126,8 @@ docs/
 npm run dev              # Development server (localhost:3000)
 npm run build            # Production build (includes prisma generate)
 npm run lint             # ESLint
+npm run typecheck        # TypeScript check
+npm run prisma:deploy    # Apply migrations (production/CI)
 npm run test:e2e         # Playwright E2E tests
 docker compose --env-file .env.local up -d postgres
 docker compose --env-file .env.local --profile migrate run --rm migrate

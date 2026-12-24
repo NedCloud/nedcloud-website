@@ -1,41 +1,42 @@
 # Security & Utilities Library
 
-**Generated:** 2026-05-21T22:55:40Z
-**Commit:** b1c799c
-**Purpose:** Centralized security, authentication, validation, and utility modules.
+**Purpose:** Centralized authentication, data access, validation, logging, and utility modules.
 
 ## Modules
 
 | File | Purpose | Key Exports |
 |------|---------|-------------|
-| `auth.ts` | NextAuth v5 config with credentials + 2FA | `handlers`, `signIn`, `signOut`, `auth` |
-| `prisma.ts` | Prisma client singleton | `prisma` |
-| `totp.ts` | TOTP 2FA utilities | `generateTOTPSecret`, `verifyTOTP`, `generateQRCodeDataURL` |
-| `security-logger.ts` | Security event logging | `logLoginAttempt`, `logAPIRequest`, `logFormSubmission` |
-| `validations.ts` | Zod input schemas | `validate()`, `serviceSchema`, `projectSchema`, etc. |
-| `rateLimit.ts` | Rate limiting middleware | `rateLimit(type)` |
-| `sanitize.ts` | XSS prevention | `sanitizeHtml()`, `sanitizePlainText()` |
+| `auth.ts` | Better Auth 1.7 server config (`twoFactor`, `@better-auth/passkey`, DB rate limit) | `auth`, `requireRole`, `AuthSession`, `UserRole` |
+| `auth-client.ts` | Better Auth React client (`twoFactorClient`, `passkeyClient`) | `authClient` |
+| `auth-session.ts` | Server/Request session helpers | `getServerSession()`, `getRequestSession()` |
+| `prisma.ts` | Prisma 7 client singleton (`@prisma/adapter-pg`) | `prisma` |
+| `site-settings.ts` | Request-cached SiteSettings reader (with safe defaults) | `getSiteSettings()`, `PublicSiteSettings` |
+| `security-logger.ts` | Security event logging (`SECURITY_LOG_DIR`) | `logLoginAttempt`, `logAPIRequest`, `logFormSubmission` |
+| `validations.ts` | Zod input & partial-update schemas | `validate()`, `serviceSchema`, `projectSchema`, `siteSettingsSchema`, etc. |
+| `rateLimit.ts` | Rate limiting middleware for CMS API routes | `rateLimit(type)` |
+| `request.ts` | Proxy-aware client IP/UA helpers (prefers `X-Real-IP`) | `getClientIp()`, `getUserAgent()` |
+| `sanitize.ts` | XSS prevention (`isomorphic-dompurify` v4) | `sanitizeHtml()`, `sanitizePlainText()` |
 | `security.config.ts` | Centralized security values | `securityConfig` |
-| `utils.ts` | General utilities | `cn()`, `formatDate()`, `slugify()` |
+| `utils.ts` | General utilities | `cn()`, etc. |
 
 ## Integration
 
 ```
-Request → middleware.ts → rateLimit.ts → auth.ts → validations.ts → route.ts
-                                    ↓
-                          security-logger.ts
+Request → proxy.ts → rateLimit.ts → getRequestSession() / requireRole() → validations.ts → route.ts
+                                                                       ↓
+                                                              security-logger.ts
 ```
 
 ## Conventions
 
 - **Always** use `validate(schema, body)` for API inputs
 - **Always** use `sanitizeHtml()` for user-rendered HTML
-- **Never** bypass rate limiting for auth routes
-- **Never** log secrets or tokens
+- **Never** bypass rate limiting or auth checks on mutation routes
+- **Never** log secrets, passwords, or tokens
 
 ## Security Config
 
 Edit `security.config.ts` to adjust:
-- Rate limits: API 100/min, Auth 10/min
-- Password: min 8 chars, 12 hash rounds
-- HSTS: max-age 31536000
+- Rate limits: API 100/min, Auth 10/min (Better Auth DB-backed rules live in `auth.ts`)
+- Validation length limits
+- HSTS: `max-age=63072000; includeSubDomains; preload`

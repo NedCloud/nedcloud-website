@@ -1,39 +1,38 @@
 # Prisma Database
 
-**Generated:** 2026-05-21T22:55:40Z
-**Commit:** b1c799c
-**Purpose:** Database schema and seeding for PostgreSQL.
+**Purpose:** PostgreSQL 19 schema, migrations, and seeding via Prisma 7 (`@prisma/adapter-pg`).
 
 ## STRUCTURE
 
 ```
 prisma/
-├── schema.prisma    # Database models
-├── seed.ts          # Initial data + admin user
-└── migrations/        # Migration history
+├── schema.prisma    # Better Auth + CMS models (output: ../src/generated/prisma)
+├── seed.ts          # Initial data + admin user provisioning/password rotation
+└── migrations/      # SQL migration history
 ```
 
 ## WHERE TO LOOK
 
 | Task | Command/File |
 |------|--------------|
-| Update schema | schema.prisma |
-| Apply migrations | npm run prisma:migrate |
-| Quick schema sync | npm run db:push |
-| Seed database | npm run prisma:seed |
-| View data | npx prisma studio |
+| Update schema | `prisma/schema.prisma` |
+| Create dev migration | `npm run prisma:migrate` |
+| Apply migrations (prod/CI) | `npm run prisma:deploy` |
+| Generate client | `npm run prisma:generate` |
+| Seed database | `npm run prisma:seed` (runs `prisma db seed` via `prisma.config.ts`) |
+| View data | `npm run prisma:studio` |
 
 ## CONVENTIONS
 
-- Models: User, Service, Project, Post, Testimonial, TeamMember, ContactSubmission, SiteSettings, Page
-- User roles: ADMIN, EDITOR
-- Service slugs: agentic-ai, infrastructure, cloud, fullstack
-- Auto-author: New posts/projects default to first ADMIN user
-- Binary targets: linux-musl-openssl-3.0.x for Alpine Linux
+- Better Auth models: `User`, `Session`, `Account`, `Verification`, `TwoFactor`, `Passkey`, `RateLimit`
+- CMS models: `Service`, `Project`, `Post`, `Testimonial`, `TeamMember`, `ContactSubmission`, `SiteSettings`, `Page`
+- User roles: `ADMIN`, `EDITOR`
+- Service slugs: `agentic-ai`, `infrastructure`, `cloud`, `fullstack`
+- Prisma 7 uses `provider = "prisma-client"` and `@prisma/adapter-pg` (no legacy `binaryTargets`)
 
 ## ANTI-PATTERNS
 
-- Never modify migrations after commit; create new migration instead
-- Don't skip migrations in production; always use prisma:migrate
-- Avoid direct SQL when Prisma client can handle it
-- Never commit .env files with database credentials
+- Never modify applied migrations; create a new migration instead
+- Never run `prisma migrate dev` in production — always use `prisma migrate deploy`
+- Never commit `.env.local` or database dumps
+- Note: `seed.ts` resets `testimonials` — do not re-run in production after adding real testimonials (use `scripts/set-user-password.ts` for password resets)
