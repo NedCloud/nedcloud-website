@@ -94,6 +94,7 @@ jobs:
           ADMIN_EMAIL: admin@example.com
           ADMIN_PASSWORD: ci-test-password-123
         run: |
+          npx prisma generate
           npx prisma migrate deploy
           npx prisma db seed
 
