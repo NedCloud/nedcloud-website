@@ -14,15 +14,13 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
 ENV NEXT_TELEMETRY_DISABLED=1
-# Placeholder only for `prisma generate`; real runtime secrets are injected via env_file/environment
+# Placeholder only for `prisma generate`; real runtime config is injected via env_file/environment
 ARG DATABASE_URL=postgresql://build:build@localhost:5432/build
-ARG BETTER_AUTH_URL=http://localhost:3000
-
 ENV DATABASE_URL=${DATABASE_URL}
-ENV BETTER_AUTH_URL=${BETTER_AUTH_URL}
 
-RUN npx prisma generate
-RUN npm run build
+# Build-only placeholders so Better Auth doesn't log default-secret errors during static analysis;
+# neither persists to the runner stage — real BETTER_AUTH_* values are injected at runtime.
+RUN BETTER_AUTH_SECRET=build-time-placeholder-secret-32chars BETTER_AUTH_URL=http://localhost:3000 npm run build
 
 # Runner stage
 FROM node:26-alpine AS runner
