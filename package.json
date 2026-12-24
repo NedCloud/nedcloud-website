@@ -15,7 +15,7 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:deploy": "prisma migrate deploy",
     "prisma:studio": "prisma studio",
-    "prisma:seed": "tsx prisma/seed.ts",
+    "prisma:seed": "prisma db seed",
     "db:push": "prisma db push",
     "test:e2e": "playwright test e2e/",
     "test:e2e:ui": "playwright test e2e/ --ui"
