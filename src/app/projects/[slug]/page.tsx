@@ -8,7 +8,7 @@ import { Header } from '@/components/layout/Header'
 import { Footer } from '@/components/layout/Footer'
 import { Button } from '@/components/ui/Button'
 import { GithubIcon } from '@/components/ui/BrandIcons'
-import { sanitizeHtml } from '@/lib/sanitize'
+import { renderMarkdown } from '@/lib/sanitize'
 import { getSiteSettings } from '@/lib/site-settings'
 
 export const dynamic = 'force-dynamic'
@@ -105,7 +105,7 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
                   <div
                     className="prose prose-invert max-w-none"
                     dangerouslySetInnerHTML={{
-                      __html: sanitizeHtml(project.content.replace(/\n/g, '<br />')),
+                      __html: renderMarkdown(project.content),
                     }}
                   />
                 </div>

@@ -15,7 +15,7 @@
 | `validations.ts` | Zod input & partial-update schemas | `validate()`, `serviceSchema`, `projectSchema`, `siteSettingsSchema`, etc. |
 | `rateLimit.ts` | Rate limiting middleware for CMS API routes | `rateLimit(type)` |
 | `request.ts` | Proxy-aware client IP/UA helpers (prefers `X-Real-IP`) | `getClientIp()`, `getUserAgent()` |
-| `sanitize.ts` | XSS prevention (`isomorphic-dompurify` v4) | `sanitizeHtml()`, `sanitizePlainText()` |
+| `sanitize.ts` | Markdown rendering (`marked`) + XSS prevention (`isomorphic-dompurify` v4) | `renderMarkdown()`, `sanitizeHtml()`, `sanitizePlainText()` |
 | `security.config.ts` | Centralized security values | `securityConfig` |
 | `utils.ts` | General utilities | `cn()`, etc. |
 
@@ -39,6 +39,5 @@ Request → proxy.ts → rateLimit.ts → getRequestSession() / requireRole() �
 Edit `security.config.ts` to adjust:
 - CMS rate limits: API 100/min (`rateLimit('api')`), Contact form 5/min (`rateLimit('contact')`)
 - Validation length limits
-- HSTS: `max-age=63072000; includeSubDomains; preload`
 
-Auth rate limits (`/api/auth/*`) are configured in `src/lib/auth.ts` (DB-backed: 60/min default, 10/min on sign-in/2FA/password change, 20/min on passkeys).
+HSTS (`max-age=31536000; includeSubDomains; preload`) is configured at the reverse proxy (OPNsense HAProxy), not in `security.config.ts`. Auth rate limits (`/api/auth/*`) are configured in `src/lib/auth.ts` (DB-backed: 60/min default, 10/min on sign-in/2FA/password change, 20/min on passkeys).

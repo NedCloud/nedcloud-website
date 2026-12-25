@@ -6,7 +6,7 @@ import { ArrowLeft, Calendar, User } from 'lucide-react'
 import { prisma } from '@/lib/prisma'
 import { Header } from '@/components/layout/Header'
 import { Footer } from '@/components/layout/Footer'
-import { sanitizeHtml } from '@/lib/sanitize'
+import { renderMarkdown } from '@/lib/sanitize'
 import { getSiteSettings } from '@/lib/site-settings'
 
 export const dynamic = 'force-dynamic'
@@ -111,7 +111,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                 <div
                   className="prose prose-invert max-w-none"
                   dangerouslySetInnerHTML={{
-                    __html: sanitizeHtml(post.content.replace(/\n/g, '<br />')),
+                    __html: renderMarkdown(post.content),
                   }}
                 />
               </div>

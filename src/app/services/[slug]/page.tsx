@@ -6,7 +6,7 @@ import { Footer } from '@/components/layout/Footer'
 import { ArrowRight, Check, Cpu, Server, Cloud, Code } from 'lucide-react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/Button'
-import { sanitizeHtml } from '@/lib/sanitize'
+import { renderMarkdown } from '@/lib/sanitize'
 import { getSiteSettings } from '@/lib/site-settings'
 
 export const dynamic = 'force-dynamic'
@@ -80,9 +80,9 @@ export default async function ServicePage({ params }: ServicePageProps) {
               </p>
 
               <div className="glass-card p-8 mb-12">
-                <div 
+                <div
                   className="prose prose-invert max-w-none"
-                  dangerouslySetInnerHTML={{ __html: sanitizeHtml(service.content.replace(/\n/g, '<br />')) }}
+                  dangerouslySetInnerHTML={{ __html: renderMarkdown(service.content) }}
                 />
               </div>
 
