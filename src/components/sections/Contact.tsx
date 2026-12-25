@@ -32,6 +32,11 @@ export const Contact = ({
     const form = e.currentTarget
     const formData = new FormData(form)
     
+    const elapsedMs =
+      formTimestampRef.current > 0
+        ? Math.max(0, Date.now() - formTimestampRef.current)
+        : undefined
+
     const data = {
       name: formData.get('name') as string,
       email: formData.get('email') as string,
@@ -39,7 +44,7 @@ export const Contact = ({
       subject: formData.get('subject') as string || undefined,
       message: formData.get('message') as string,
       _hp: formData.get('_hp') as string || undefined,
-      _ts: String(formTimestampRef.current) || undefined,
+      _elapsedMs: elapsedMs,
     }
     
     try {
@@ -170,6 +175,7 @@ export const Contact = ({
                     id="_hp"
                     name="_hp"
                     tabIndex={-1}
+                    autoComplete="off"
                     suppressHydrationWarning
                   />
                 </div>

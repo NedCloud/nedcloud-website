@@ -158,7 +158,7 @@ npm run dev                               # 4. Start app
 | Draft privacy | `GET /api/*/[id]` returns `404` for unpublished/unapproved items unless signed in as `ADMIN`/`EDITOR` |
 | Proxy headers | Reverse proxy must **overwrite** `X-Real-IP` / `X-Forwarded-For` and set `X-Forwarded-Proto: https` + `X-Forwarded-Host` |
 | Firewall | Keep `5432` internal to Docker; allow only your reverse proxy to reach `APP_PORT` |
-| Headers & logs | CSP, HSTS, `X-Frame-Options`, `nosniff` in `next.config.ts`; events written to `logs/security.log` |
+| Headers & logs | Strict per-request nonce CSP in `src/proxy.ts`; `X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Permissions-Policy` in `next.config.ts`; HSTS at reverse proxy (HAProxy); events written to `logs/security.log` |
 
 ---
 

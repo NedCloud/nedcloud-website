@@ -23,13 +23,14 @@ const navItems = [
   { href: '/admin/blog', icon: FileText, label: 'Blog' },
   { href: '/admin/testimonials', icon: MessageSquareQuote, label: 'Testimonials' },
   { href: '/admin/team', icon: Users, label: 'Team' },
-  { href: '/admin/contacts', icon: Mail, label: 'Contacts' },
+  { href: '/admin/contacts', icon: Mail, label: 'Contacts', adminOnly: true },
   { href: '/admin/settings', icon: Settings, label: 'Settings' },
 ]
 
-export function AdminSidebar() {
+export function AdminSidebar({ userRole }: { userRole?: string | null }) {
   const pathname = usePathname()
   const router = useRouter()
+  const visibleNavItems = navItems.filter((item) => !item.adminOnly || userRole === 'ADMIN')
 
   const handleSignOut = async () => {
     await authClient.signOut({
@@ -53,7 +54,7 @@ export function AdminSidebar() {
 
       <nav className="flex-1 p-4">
         <ul className="space-y-1">
-          {navItems.map((item) => {
+          {visibleNavItems.map((item) => {
             const isActive =
               pathname === item.href ||
               (item.href !== '/admin' && pathname.startsWith(item.href))

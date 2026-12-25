@@ -2,10 +2,9 @@ export const securityConfig = {
   rateLimit: {
     windowMs: 60 * 1000,
     apiMaxRequests: 100,
-    authMaxRequests: 10,
     contactMaxRequests: 5,
   },
-  
+
   validation: {
     titleMaxLength: 200,
     descriptionMaxLength: 500,
@@ -20,22 +19,6 @@ export const securityConfig = {
     maxTags: 20,
     maxFeatures: 20,
     maxTechnologies: 30,
-  },
-  
-  headers: {
-    hstsMaxAge: 63072000,
-    hstsIncludeSubDomains: true,
-    hstsPreload: true,
-  },
-  
-  session: {
-    passwordHashRounds: 12,
-  },
-
-  lockout: {
-    maxAttempts: 5,
-    windowMs: 15 * 60 * 1000,
-    lockoutMs: 30 * 60 * 1000,
   },
 } as const
 

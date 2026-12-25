@@ -1,4 +1,3 @@
-#!/usr/bin/env npx ts-node
 import * as fs from 'fs'
 import * as path from 'path'
 
@@ -13,7 +12,7 @@ interface SecurityEvent {
   details?: Record<string, unknown>
 }
 
-const LOGS_DIR = path.join(__dirname, '../logs')
+const LOGS_DIR = process.env.SECURITY_LOG_DIR || path.join(__dirname, '../logs')
 const SECURITY_LOG = path.join(LOGS_DIR, 'security.log')
 
 function parseLogFile(): SecurityEvent[] {
@@ -54,9 +53,11 @@ function countBySeverity(events: SecurityEvent[]): Record<string, number> {
 }
 
 function getFailedLogins(events: SecurityEvent[]): SecurityEvent[] {
-  return events.filter(e =>
-    e.type === 'FAILED_LOGIN' ||
-    (e.type === 'LOGIN_FAILURE' || e.type === 'LOGIN_ATTEMPT' && e.status === 'FAILED')
+  return events.filter(
+    (e) =>
+      e.type === 'FAILED_LOGIN' ||
+      e.type === 'LOGIN_FAILURE' ||
+      (e.type === 'LOGIN_ATTEMPT' && e.status === 'FAILED')
   )
 }
 
@@ -151,7 +152,7 @@ function main(): void {
     console.log(`
 Security Log Analyzer
 
-Usage: npx ts-node scripts/analyze-logs.ts [options]
+Usage: npx tsx scripts/analyze-logs.ts [options]
 
 Options:
   -h, --help     Show this help message
@@ -160,9 +161,10 @@ Options:
   --severity     Show events by severity breakdown
 
 Examples:
-  npx ts-node scripts/analyze-logs.ts
-  npx ts-node scripts/analyze-logs.ts --json
-  npx ts-node scripts/analyze-logs.ts --failed
+  npx tsx scripts/analyze-logs.ts
+  npx tsx scripts/analyze-logs.ts --json
+  npx tsx scripts/analyze-logs.ts --failed
+  SECURITY_LOG_DIR=/app/logs npx tsx scripts/analyze-logs.ts
 `)
     process.exit(0)
   }

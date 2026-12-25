@@ -4,39 +4,27 @@ import { requireRole } from '@/lib/auth'
 import { getRequestSession } from '@/lib/auth-session'
 import { validate, contactSubmissionSchema } from '@/lib/validations'
 import { rateLimit } from '@/lib/rateLimit'
+import { getClientIp, getUserAgent } from '@/lib/request'
 import { logAPIRequest, logFormSubmission } from '@/lib/security-logger'
 
 const apiRateLimit = rateLimit('api')
 const contactRateLimit = rateLimit('contact')
 const MIN_FORM_TIME_MS = 2000
 
-function getClientIp(request: NextRequest): string {
-  const forwarded = request.headers.get('x-forwarded-for')
-  const realIp = request.headers.get('x-real-ip')
-  if (forwarded) return forwarded.split(',')[0].trim()
-  if (realIp) return realIp
-  return 'unknown'
-}
-
 export async function GET(request: NextRequest) {
   const limitedResponse = await apiRateLimit(request)
   if (limitedResponse) return limitedResponse
 
   const session = await getRequestSession(request)
+  const clientIp = getClientIp(request.headers)
+  const userAgent = getUserAgent(request.headers)
 
   let checkedSession
   try {
     checkedSession = requireRole(session, ['ADMIN'])
   } catch (error) {
     const status = error instanceof Error && error.message === 'Forbidden: insufficient role' ? 403 : 401
-    logAPIRequest(
-      getClientIp(request),
-      request.headers.get('user-agent') || 'unknown',
-      'GET',
-      '/api/contact',
-      session?.user?.id,
-      status
-    )
+    logAPIRequest(clientIp, userAgent, 'GET', '/api/contact', session?.user?.id, status)
     return NextResponse.json(
       { error: error instanceof Error ? error.message : 'Unauthorized' },
       { status }
@@ -48,14 +36,7 @@ export async function GET(request: NextRequest) {
       orderBy: { createdAt: 'desc' },
     })
 
-    logAPIRequest(
-      getClientIp(request),
-      request.headers.get('user-agent') || 'unknown',
-      'GET',
-      '/api/contact',
-      checkedSession.user.id,
-      200
-    )
+    logAPIRequest(clientIp, userAgent, 'GET', '/api/contact', checkedSession.user.id, 200)
 
     const response = NextResponse.json(contacts)
     response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate')
@@ -63,14 +44,7 @@ export async function GET(request: NextRequest) {
     response.headers.set('Expires', '0')
     return response
   } catch {
-    logAPIRequest(
-      getClientIp(request),
-      request.headers.get('user-agent') || 'unknown',
-      'GET',
-      '/api/contact',
-      checkedSession.user.id,
-      500
-    )
+    logAPIRequest(clientIp, userAgent, 'GET', '/api/contact', checkedSession.user.id, 500)
     return NextResponse.json(
       { error: 'Failed to fetch contacts' },
       { status: 500 }
@@ -82,6 +56,9 @@ export async function POST(request: NextRequest) {
   const limitedResponse = await contactRateLimit(request)
   if (limitedResponse) return limitedResponse
 
+  const clientIp = getClientIp(request.headers)
+  const userAgent = getUserAgent(request.headers)
+
   try {
     const body = await request.json()
 
@@ -90,53 +67,46 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Validation failed', details: validation.errors }, { status: 400 })
     }
 
-    // Honeypot check: if hidden field is filled, it's a bot
     if (validation.data._hp) {
-      logFormSubmission(
-        getClientIp(request),
-        request.headers.get('user-agent') || 'unknown',
-        'Contact Form (honeypot)',
-        { name: validation.data.name, email: validation.data.email }
-      )
+      logFormSubmission(clientIp, userAgent, 'Contact Form (honeypot)', {
+        name: validation.data.name,
+        email: validation.data.email,
+      })
       return NextResponse.json({ success: true }, { status: 201 })
     }
 
-    // Timing check: if form submitted too fast, it's likely a bot
-    if (validation.data._ts) {
+    let elapsedMs = validation.data._elapsedMs
+    if (elapsedMs === undefined && validation.data._ts) {
       const formLoadTime = parseInt(validation.data._ts, 10)
-      if (!isNaN(formLoadTime) && Date.now() - formLoadTime < MIN_FORM_TIME_MS) {
-        logFormSubmission(
-          getClientIp(request),
-          request.headers.get('user-agent') || 'unknown',
-          'Contact Form (timing)',
-          { name: validation.data.name, email: validation.data.email }
-        )
-        return NextResponse.json({ success: true }, { status: 201 })
+      if (!Number.isNaN(formLoadTime)) {
+        const diff = Date.now() - formLoadTime
+        if (diff >= 0) {
+          elapsedMs = diff
+        }
       }
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { _hp, _ts, ...contactData } = validation.data
+    if (elapsedMs !== undefined && elapsedMs < MIN_FORM_TIME_MS) {
+      logFormSubmission(clientIp, userAgent, 'Contact Form (fast submission)', {
+        name: validation.data.name,
+        email: validation.data.email,
+        elapsedMs,
+      })
+    }
 
-    logFormSubmission(
-      getClientIp(request),
-      request.headers.get('user-agent') || 'unknown',
-      'Contact Form',
-      { name: validation.data.name, email: validation.data.email }
-    )
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { _hp, _ts, _elapsedMs, ...contactData } = validation.data
+
+    logFormSubmission(clientIp, userAgent, 'Contact Form', {
+      name: validation.data.name,
+      email: validation.data.email,
+    })
 
     const contact = await prisma.contactSubmission.create({
       data: contactData,
     })
 
-    logAPIRequest(
-      getClientIp(request),
-      request.headers.get('user-agent') || 'unknown',
-      'POST',
-      '/api/contact',
-      undefined,
-      201
-    )
+    logAPIRequest(clientIp, userAgent, 'POST', '/api/contact', undefined, 201)
 
     return NextResponse.json(contact, { status: 201 })
   } catch {

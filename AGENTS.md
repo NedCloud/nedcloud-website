@@ -29,6 +29,7 @@ src/
 │   ├── blog/[slug]/          # Dynamic blog post detail page
 │   ├── projects/[slug]/      # Dynamic project detail page
 │   ├── services/[slug]/      # Service detail page
+│   ├── robots.ts             # Dynamic robots.txt from BETTER_AUTH_URL
 │   └── sitemap.ts            # Dynamic XML sitemap from PostgreSQL
 ├── components/
 │   ├── admin/                # CRUD managers for CMS (modal pattern)
@@ -48,7 +49,7 @@ src/
 │   ├── security.config.ts    # Central security configuration
 │   ├── utils.ts              # Utility functions (cn, etc.)
 │   └── validations.ts        # Zod input validation schemas
-└── proxy.ts                  # Optimistic cookie check for /admin/*
+└── proxy.ts                  # Per-request strict CSP nonce + optimistic cookie check for /admin/*
 prisma/
 ├── schema.prisma             # Better Auth + CMS models
 ├── seed.ts                   # Initial data + admin provisioning/password rotation

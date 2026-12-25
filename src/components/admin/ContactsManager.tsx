@@ -1,7 +1,9 @@
 'use client'
 
 import { useState } from 'react'
-import { Mail, Building, Calendar, CheckCircle, Circle, Trash2 } from 'lucide-react'
+import { Mail, Building, Calendar, CheckCircle, Circle, Trash2, Archive, AlertCircle, X } from 'lucide-react'
+
+export type ContactStatus = 'new' | 'read' | 'replied' | 'archived'
 
 export interface ContactSubmission {
   id: string
@@ -10,53 +12,66 @@ export interface ContactSubmission {
   company: string | null
   subject: string | null
   message: string
-  status: 'new' | 'read' | 'replied'
+  status: ContactStatus
   createdAt: Date
 }
 
-const statusConfig = {
-  new: { label: 'New', color: 'bg-neon-blue/10 text-neon-blue', icon: Circle },
-  read: { label: 'Read', color: 'bg-yellow-500/10 text-yellow-500', icon: Circle },
-  replied: { label: 'Replied', color: 'bg-neon-green/10 text-neon-green', icon: CheckCircle },
+const statusConfig: Record<
+  ContactStatus,
+  { label: string; color: string; dotColor: string; icon: typeof Circle; filled: boolean }
+> = {
+  new: { label: 'New', color: 'bg-neon-blue/10 text-neon-blue', dotColor: '#00d4ff', icon: Circle, filled: true },
+  read: { label: 'Read', color: 'bg-yellow-500/10 text-yellow-500', dotColor: '#eab308', icon: Circle, filled: true },
+  replied: { label: 'Replied', color: 'bg-neon-green/10 text-neon-green', dotColor: '#22c55e', icon: CheckCircle, filled: false },
+  archived: { label: 'Archived', color: 'bg-gray-500/10 text-gray-400', dotColor: '#9ca3af', icon: Archive, filled: false },
 }
 
 export function ContactsManager({ initialContacts }: { initialContacts: ContactSubmission[] }) {
   const [contacts, setContacts] = useState(initialContacts)
-  const [selectedContact, setSelectedContact] = useState<ContactSubmission | null>(null)
+  const [error, setError] = useState<string | null>(null)
 
-  const updateStatus = async (id: string, status: 'new' | 'read' | 'replied') => {
+  const readErrorMessage = async (response: Response, fallback: string) => {
+    try {
+      const body = (await response.json()) as { error?: string }
+      return body.error || fallback
+    } catch {
+      return fallback
+    }
+  }
+
+  const updateStatus = async (id: string, status: ContactStatus) => {
+    setError(null)
     try {
       const response = await fetch(`/api/contact/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status }),
       })
-      
+
       if (response.ok) {
-        setContacts(contacts.map(c => c.id === id ? { ...c, status } : c))
-        if (selectedContact?.id === id) {
-          setSelectedContact({ ...selectedContact, status })
-        }
+        setContacts((prev) => prev.map((c) => (c.id === id ? { ...c, status } : c)))
+      } else {
+        setError(await readErrorMessage(response, 'Failed to update contact status'))
       }
-    } catch (error) {
-      console.error('Failed to update status:', error)
+    } catch {
+      setError('Network error while updating contact status')
     }
   }
 
   const deleteContact = async (id: string) => {
     if (!confirm('Are you sure you want to delete this submission?')) return
-    
+
+    setError(null)
     try {
       const response = await fetch(`/api/contact/${id}`, { method: 'DELETE' })
-      
+
       if (response.ok) {
-        setContacts(contacts.filter(c => c.id !== id))
-        if (selectedContact?.id === id) {
-          setSelectedContact(null)
-        }
+        setContacts((prev) => prev.filter((c) => c.id !== id))
+      } else {
+        setError(await readErrorMessage(response, 'Failed to delete contact submission'))
       }
-    } catch (error) {
-      console.error('Failed to delete contact:', error)
+    } catch {
+      setError('Network error while deleting contact submission')
     }
   }
 
@@ -67,17 +82,40 @@ export function ContactsManager({ initialContacts }: { initialContacts: ContactS
         <div className="flex items-center gap-4 text-sm">
           {Object.entries(statusConfig).map(([key, config]) => (
             <span key={key} className="flex items-center gap-2">
-              <config.icon className={`w-3 h-3 ${key === 'replied' ? '' : 'fill-current'}`} style={{ color: key === 'new' ? '#00d4ff' : key === 'read' ? '#eab308' : '#22c55e' }} />
+              <config.icon
+                className={`w-3 h-3 ${config.filled ? 'fill-current' : ''}`}
+                style={{ color: config.dotColor }}
+              />
               {config.label}
             </span>
           ))}
         </div>
       </div>
 
+      {error && (
+        <div
+          role="alert"
+          className="mb-6 flex items-center justify-between gap-3 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-400"
+        >
+          <span className="flex items-center gap-2">
+            <AlertCircle size={16} />
+            {error}
+          </span>
+          <button
+            type="button"
+            onClick={() => setError(null)}
+            aria-label="Dismiss error"
+            className="text-red-400 hover:text-red-300"
+          >
+            <X size={16} />
+          </button>
+        </div>
+      )}
+
       <div className="space-y-4">
         {contacts.map((contact) => {
           const config = statusConfig[contact.status] || statusConfig.new
-          
+
           return (
             <div
               key={contact.id}
@@ -106,12 +144,13 @@ export function ContactsManager({ initialContacts }: { initialContacts: ContactS
                 <div className="flex items-center gap-2">
                   <select
                     value={contact.status}
-                    onChange={(e) => updateStatus(contact.id, e.target.value as 'new' | 'read' | 'replied')}
+                    onChange={(e) => updateStatus(contact.id, e.target.value as ContactStatus)}
                     className={`px-3 py-1 rounded-full text-sm border-0 cursor-pointer ${config.color}`}
                   >
                     <option value="new">New</option>
                     <option value="read">Read</option>
                     <option value="replied">Replied</option>
+                    <option value="archived">Archived</option>
                   </select>
                 </div>
               </div>
@@ -119,7 +158,7 @@ export function ContactsManager({ initialContacts }: { initialContacts: ContactS
               {contact.subject && (
                 <p className="text-neon-blue text-sm mb-2">{contact.subject}</p>
               )}
-              
+
               <p className="text-gray-300">{contact.message}</p>
 
               <div className="flex items-center justify-end gap-2 mt-4 pt-4 border-t border-dark-700/50">
@@ -130,7 +169,7 @@ export function ContactsManager({ initialContacts }: { initialContacts: ContactS
                   <Mail size={16} />
                   Reply
                 </a>
-                <button 
+                <button
                   onClick={() => deleteContact(contact.id)}
                   className="p-2 text-gray-400 hover:text-red-400 hover:bg-dark-700 rounded-lg transition-colors"
                 >

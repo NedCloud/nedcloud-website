@@ -51,6 +51,7 @@ src/app/
 ├── layout.tsx                   # Root layout with dynamic SiteSettings metadata
 ├── not-found.tsx
 ├── page.tsx                     # Homepage (SSR from PostgreSQL)
+├── robots.ts                    # Dynamic robots.txt from BETTER_AUTH_URL
 └── sitemap.ts                   # Dynamic XML sitemap from PostgreSQL
 ```
 

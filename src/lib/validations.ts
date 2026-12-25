@@ -118,6 +118,7 @@ export const contactSubmissionSchema = z.object({
   message: z.string().min(1, 'Message is required').max(v.contentMaxLength),
   _hp: z.string().optional(),
   _ts: z.string().optional(),
+  _elapsedMs: z.number().int().min(0).optional(),
 })
 
 export const contactStatusSchema = z.object({
