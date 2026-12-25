@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { securityConfig } from './security.config'
+import { THEME_IDS } from './themes'
 
 const v = securityConfig.validation
 
@@ -140,6 +141,7 @@ export const siteSettingsSchema = z.object({
     })
     .nullable()
     .optional(),
+  theme: z.enum(THEME_IDS).optional(),
 })
 
 export type ValidationResult<T> = 

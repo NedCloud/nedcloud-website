@@ -42,7 +42,8 @@ src/
 │   ├── auth-session.ts       # getServerSession() / getRequestSession()
 │   ├── prisma.ts             # Prisma client singleton (driver adapter)
 │   ├── site-settings.ts      # Request-cached SiteSettings reader (React cache())
-│   ├── sanitize.ts           # DOMPurify HTML sanitization
+│   ├── themes.ts             # Dark theme presets (midnight, ocean, emerald, ember, ultraviolet)
+│   ├── sanitize.ts           # Markdown rendering (marked) + DOMPurify HTML sanitization
 │   ├── security-logger.ts    # Security event logging (SECURITY_LOG_DIR)
 │   ├── rateLimit.ts          # Rate limiting middleware for CMS API routes
 │   ├── request.ts            # getClientIp() / getUserAgent()

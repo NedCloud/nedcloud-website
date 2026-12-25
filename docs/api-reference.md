@@ -306,13 +306,13 @@ Returns database connectivity status.
 
 ### GET /api/settings
 
-Returns public site settings (`siteName`, `siteTagline`, `siteDescription`, `email`, `phone`, `address`, `socialLinks`).
+Returns public site settings (`siteName`, `siteTagline`, `siteDescription`, `email`, `phone`, `address`, `socialLinks`, `theme`).
 
 **Authentication:** None
 
 ### PUT /api/settings
 
-Updates site settings (validated via `siteSettingsSchema`) and revalidates the root layout.
+Updates site settings (validated via `siteSettingsSchema`) and revalidates the root layout. `theme` accepts `midnight`, `ocean`, `emerald`, `ember`, or `ultraviolet` (optional; preserves existing theme when omitted).
 
 **Authentication:** Required (`ADMIN` only)
 
@@ -329,7 +329,8 @@ Updates site settings (validated via `siteSettingsSchema`) and revalidates the r
     "linkedin": "https://www.linkedin.com/in/...",
     "github": "https://github.com/...",
     "twitter": null
-  }
+  },
+  "theme": "ember"
 }
 ```
 

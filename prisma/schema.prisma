@@ -279,6 +279,7 @@ model SiteSettings {
   phone           String?
   address         String?
   socialLinks     Json?
+  theme           String   @default("ember")
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 

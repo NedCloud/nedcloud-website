@@ -1,5 +1,6 @@
 import { cache } from 'react'
 import { prisma } from '@/lib/prisma'
+import { DEFAULT_THEME, resolveTheme, type Theme } from '@/lib/themes'
 
 export interface PublicSiteSettings {
   id: string
@@ -16,6 +17,7 @@ export interface PublicSiteSettings {
     github?: string
     twitter?: string
   } | null
+  theme: Theme
 }
 
 const DEFAULT_SETTINGS: PublicSiteSettings = {
@@ -33,6 +35,7 @@ const DEFAULT_SETTINGS: PublicSiteSettings = {
     linkedin: 'https://www.linkedin.com/in/michelvankessel',
     github: 'https://github.com/NedCloud',
   },
+  theme: DEFAULT_THEME,
 }
 
 function parseSocialLinks(
@@ -70,6 +73,7 @@ export const getSiteSettings = cache(async (): Promise<PublicSiteSettings> => {
       phone: row.phone,
       address: row.address,
       socialLinks: parseSocialLinks(row.socialLinks),
+      theme: resolveTheme(row.theme),
     }
   } catch {
     return DEFAULT_SETTINGS

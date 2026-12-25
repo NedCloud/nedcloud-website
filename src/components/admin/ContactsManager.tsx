@@ -18,12 +18,12 @@ export interface ContactSubmission {
 
 const statusConfig: Record<
   ContactStatus,
-  { label: string; color: string; dotColor: string; icon: typeof Circle; filled: boolean }
+  { label: string; color: string; textColor: string; icon: typeof Circle; filled: boolean }
 > = {
-  new: { label: 'New', color: 'bg-neon-blue/10 text-neon-blue', dotColor: '#00d4ff', icon: Circle, filled: true },
-  read: { label: 'Read', color: 'bg-yellow-500/10 text-yellow-500', dotColor: '#eab308', icon: Circle, filled: true },
-  replied: { label: 'Replied', color: 'bg-neon-green/10 text-neon-green', dotColor: '#22c55e', icon: CheckCircle, filled: false },
-  archived: { label: 'Archived', color: 'bg-gray-500/10 text-gray-400', dotColor: '#9ca3af', icon: Archive, filled: false },
+  new: { label: 'New', color: 'bg-neon-blue/10 text-neon-blue', textColor: 'text-neon-blue', icon: Circle, filled: true },
+  read: { label: 'Read', color: 'bg-yellow-500/10 text-yellow-500', textColor: 'text-yellow-500', icon: Circle, filled: true },
+  replied: { label: 'Replied', color: 'bg-neon-green/10 text-neon-green', textColor: 'text-neon-green', icon: CheckCircle, filled: false },
+  archived: { label: 'Archived', color: 'bg-gray-500/10 text-gray-400', textColor: 'text-gray-400', icon: Archive, filled: false },
 }
 
 export function ContactsManager({ initialContacts }: { initialContacts: ContactSubmission[] }) {
@@ -83,8 +83,7 @@ export function ContactsManager({ initialContacts }: { initialContacts: ContactS
           {Object.entries(statusConfig).map(([key, config]) => (
             <span key={key} className="flex items-center gap-2">
               <config.icon
-                className={`w-3 h-3 ${config.filled ? 'fill-current' : ''}`}
-                style={{ color: config.dotColor }}
+                className={`w-3 h-3 ${config.textColor} ${config.filled ? 'fill-current' : ''}`}
               />
               {config.label}
             </span>

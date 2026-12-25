@@ -26,7 +26,7 @@ npm run dev                               # 4. Start app
 | :--- | :--- |
 | Framework | Next.js 16.5 (App Router, Turbopack) |
 | Language | TypeScript 6 |
-| Styling | Tailwind CSS v4 (dark + neon theme) |
+| Styling | Tailwind CSS v4 (5 dark theme presets configurable in Admin → Settings; default `ember`) |
 | Animations | Motion 15 (`motion/react`) |
 | Database | PostgreSQL 19 + Prisma 7 (`@prisma/adapter-pg`) |
 | Auth | Better Auth 1.7 (`twoFactor` + `@better-auth/passkey`) |

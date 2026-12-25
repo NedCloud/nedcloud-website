@@ -1,12 +1,14 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
-import { Key, User, Save, Shield, ShieldCheck, ShieldOff, Copy, Check, Trash2, Globe } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+import { Key, User, Save, Shield, ShieldCheck, ShieldOff, Copy, Check, Trash2, Globe, Palette } from 'lucide-react'
 import QRCode from 'qrcode'
 import { authClient } from '@/lib/auth-client'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import type { PublicSiteSettings } from '@/lib/site-settings'
+import { DEFAULT_THEME, THEMES, type Theme } from '@/lib/themes'
 
 interface PasskeyItem {
   id: string
@@ -27,7 +29,10 @@ export function SettingsManager({
   initialTwoFactorEnabled: boolean
   initialSiteSettings?: PublicSiteSettings | null
 }) {
+  const router = useRouter()
   const [user, setUser] = useState(initialUser)
+  const initialTheme: Theme = initialSiteSettings?.theme ?? DEFAULT_THEME
+  const savedThemeRef = useRef<Theme>(initialTheme)
   const [siteSettings, setSiteSettings] = useState({
     siteName: initialSiteSettings?.siteName ?? '',
     siteTagline: initialSiteSettings?.siteTagline ?? '',
@@ -38,6 +43,7 @@ export function SettingsManager({
     linkedin: initialSiteSettings?.socialLinks?.linkedin ?? '',
     github: initialSiteSettings?.socialLinks?.github ?? '',
     twitter: initialSiteSettings?.socialLinks?.twitter ?? '',
+    theme: initialTheme,
   })
   const [isSavingSite, setIsSavingSite] = useState(false)
   const [currentPassword, setCurrentPassword] = useState('')
@@ -75,6 +81,22 @@ export function SettingsManager({
   useEffect(() => {
     fetchPasskeys() // eslint-disable-line react-hooks/set-state-in-effect
   }, [])
+
+  useEffect(() => {
+    if (!initialSiteSettings) return
+    document.documentElement.setAttribute('data-theme', siteSettings.theme)
+  }, [initialSiteSettings, siteSettings.theme])
+
+  useEffect(() => {
+    if (!initialSiteSettings) return
+    return () => {
+      document.documentElement.setAttribute('data-theme', savedThemeRef.current)
+    }
+  }, [initialSiteSettings])
+
+  const handleSelectTheme = (nextTheme: Theme) => {
+    setSiteSettings((prev) => ({ ...prev, theme: nextTheme }))
+  }
 
   const extractTotpSecret = (uri: string): string | null => {
     try {
@@ -305,6 +327,8 @@ export function SettingsManager({
     setIsSavingSite(true)
     setMessage(null)
 
+    const submittedTheme = siteSettings.theme
+
     try {
       const response = await fetch('/api/settings', {
         method: 'PUT',
@@ -321,10 +345,13 @@ export function SettingsManager({
             github: siteSettings.github || null,
             twitter: siteSettings.twitter || null,
           },
+          theme: submittedTheme,
         }),
       })
 
       if (response.ok) {
+        savedThemeRef.current = submittedTheme
+        router.refresh()
         setMessage({ type: 'success', text: 'Site settings saved! Public pages updated.' })
       } else {
         const data = await response.json().catch(() => ({}))
@@ -434,6 +461,61 @@ export function SettingsManager({
                 placeholder="https://x.com/..."
               />
             </div>
+
+            <fieldset>
+              <legend className="block text-sm font-medium text-gray-300 mb-2">
+                <span className="inline-flex items-center gap-1.5">
+                  <Palette size={15} className="text-neon-blue" aria-hidden="true" />
+                  Site Theme
+                </span>
+              </legend>
+              <p className="text-xs text-gray-400 mb-3">
+                Click a theme to preview it live. Click Save Site Settings to apply it across the site.
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {THEMES.map((preset) => {
+                  const isSelected = siteSettings.theme === preset.id
+                  return (
+                    <label
+                      key={preset.id}
+                      className={`block ${isSavingSite ? 'cursor-not-allowed opacity-70' : 'cursor-pointer'}`}
+                    >
+                      <input
+                        type="radio"
+                        name="site-theme"
+                        value={preset.id}
+                        checked={isSelected}
+                        disabled={isSavingSite}
+                        onChange={() => handleSelectTheme(preset.id)}
+                        className="sr-only peer"
+                      />
+                      <span
+                        className={`block text-left rounded-xl p-3.5 border transition-all peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-neon-blue peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-dark-950 ${
+                          isSelected
+                            ? 'bg-neon-blue/10 border-neon-blue ring-1 ring-neon-blue/50'
+                            : 'bg-dark-900/60 border-dark-700 hover:border-dark-500'
+                        }`}
+                      >
+                        <span className="flex items-center justify-between gap-2 mb-1.5">
+                          <span className="text-sm font-semibold text-white">{preset.label}</span>
+                          {isSelected && <Check size={15} className="text-neon-blue shrink-0" aria-hidden="true" />}
+                        </span>
+                        <span className="block text-xs text-gray-400 mb-2.5">{preset.description}</span>
+                        <span className="flex items-center gap-1.5">
+                          {preset.swatches.map((hex) => (
+                            <span
+                              key={hex}
+                              className="w-4 h-4 rounded-full border border-white/20"
+                              style={{ backgroundColor: hex }}
+                            />
+                          ))}
+                        </span>
+                      </span>
+                    </label>
+                  )
+                })}
+              </div>
+            </fieldset>
 
             <Button type="submit" variant="primary" isLoading={isSavingSite}>
               <Save size={16} className="mr-2" />

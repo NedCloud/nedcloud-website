@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma'
 import { requireRole } from '@/lib/auth'
 import { getRequestSession } from '@/lib/auth-session'
 import { getSiteSettings } from '@/lib/site-settings'
+import { DEFAULT_THEME } from '@/lib/themes'
 import { rateLimit } from '@/lib/rateLimit'
 import { validate, siteSettingsSchema } from '@/lib/validations'
 import { logAPIRequest } from '@/lib/security-logger'
@@ -83,6 +84,7 @@ export async function PUT(request: NextRequest) {
         phone: d.phone || null,
         address: d.address || null,
         ...(socialLinks !== undefined ? { socialLinks } : {}),
+        ...(d.theme !== undefined ? { theme: d.theme } : {}),
       },
       create: {
         id: 'default',
@@ -93,6 +95,7 @@ export async function PUT(request: NextRequest) {
         phone: d.phone || null,
         address: d.address || null,
         socialLinks: socialLinks ?? {},
+        theme: d.theme ?? DEFAULT_THEME,
       },
     })
 
