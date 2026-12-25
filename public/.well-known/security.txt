@@ -1,0 +1,4 @@
+Contact: mailto:info@nedcloudsolutions.nl
+Expires: 2027-12-24T23:59:59.000Z
+Preferred-Languages: en, nl
+Canonical: https://www.nedcloudsolutions.nl/.well-known/security.txt
