@@ -11,6 +11,7 @@
 | `auth-session.ts` | Server/Request session helpers | `getServerSession()`, `getRequestSession()` |
 | `prisma.ts` | Prisma 7 client singleton (`@prisma/adapter-pg`) | `prisma` |
 | `site-settings.ts` | Request-cached SiteSettings reader (with safe defaults) | `getSiteSettings()`, `PublicSiteSettings` |
+| `content.ts` | Request-cached (`React.cache`) public content readers | `getPublishedServices()`, `getServiceBySlug()`, `getProjectBySlug()`, `getPostBySlug()` |
 | `themes.ts` | Site-wide dark theme presets (`midnight`, `ocean`, `emerald`, `ember`, `ultraviolet`) | `THEMES`, `THEME_IDS`, `DEFAULT_THEME`, `resolveTheme()` |
 | `security-logger.ts` | Security event logging (`SECURITY_LOG_DIR`) | `logLoginAttempt`, `logAPIRequest`, `logFormSubmission` |
 | `validations.ts` | Zod input & partial-update schemas | `validate()`, `serviceSchema`, `projectSchema`, `siteSettingsSchema`, etc. |

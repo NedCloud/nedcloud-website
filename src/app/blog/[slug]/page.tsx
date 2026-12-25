@@ -3,7 +3,7 @@ import { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft, Calendar, User } from 'lucide-react'
-import { prisma } from '@/lib/prisma'
+import { getPostBySlug } from '@/lib/content'
 import { Header } from '@/components/layout/Header'
 import { Footer } from '@/components/layout/Footer'
 import { renderMarkdown } from '@/lib/sanitize'
@@ -18,10 +18,7 @@ interface BlogPostPageProps {
 export async function generateMetadata({ params }: BlogPostPageProps): Promise<Metadata> {
   const { slug } = await params
   const [post, settings] = await Promise.all([
-    prisma.post.findUnique({
-      where: { slug },
-      select: { title: true, excerpt: true, published: true },
-    }),
+    getPostBySlug(slug),
     getSiteSettings(),
   ])
 
@@ -37,12 +34,7 @@ export async function generateMetadata({ params }: BlogPostPageProps): Promise<M
 
 export default async function BlogPostPage({ params }: BlogPostPageProps) {
   const { slug } = await params
-  const post = await prisma.post.findUnique({
-    where: { slug },
-    include: {
-      author: { select: { name: true } },
-    },
-  })
+  const post = await getPostBySlug(slug)
 
   if (!post || !post.published) {
     notFound()

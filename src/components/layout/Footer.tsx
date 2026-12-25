@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { Mail } from 'lucide-react'
-import { prisma } from '@/lib/prisma'
+import { getPublishedServices } from '@/lib/content'
 import { getSiteSettings } from '@/lib/site-settings'
 import { LinkedinIcon, GithubIcon } from '@/components/ui/BrandIcons'
 
@@ -14,13 +14,7 @@ const companyLinks = [
 export async function Footer() {
   const [settings, services] = await Promise.all([
     getSiteSettings(),
-    prisma.service
-      .findMany({
-        where: { published: true },
-        orderBy: { order: 'asc' },
-        select: { slug: true, title: true },
-      })
-      .catch(() => []),
+    getPublishedServices().catch(() => []),
   ])
 
   const socialItems = [

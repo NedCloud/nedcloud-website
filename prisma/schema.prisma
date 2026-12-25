@@ -54,6 +54,7 @@ model Session {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([expiresAt])
   @@map("sessions")
 }
 
@@ -88,6 +89,7 @@ model Verification {
   updatedAt  DateTime @updatedAt
 
   @@index([identifier])
+  @@index([expiresAt])
   @@map("verifications")
 }
 
@@ -96,14 +98,13 @@ model TwoFactor {
   id                      String    @id @default(cuid())
   secret                  String
   backupCodes             String    @db.Text
-  userId                  String
+  userId                  String    @unique
   user                    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   verified                Boolean   @default(true)
   failedVerificationCount Int       @default(0)
   lockedUntil             DateTime?
 
   @@index([secret])
-  @@index([userId])
   @@map("two_factors")
 }
 
@@ -114,7 +115,7 @@ model Passkey {
   publicKey    String    @db.Text
   userId       String
   user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  credentialID String
+  credentialID String    @unique
   counter      Int
   deviceType   String
   backedUp     Boolean
@@ -123,7 +124,6 @@ model Passkey {
   aaguid       String?
 
   @@index([userId])
-  @@index([credentialID])
   @@map("passkeys")
 }
 
@@ -134,6 +134,7 @@ model RateLimit {
   count       Int
   lastRequest BigInt
 
+  @@index([lastRequest])
   @@map("rate_limits")
 }
 
@@ -152,6 +153,7 @@ model Service {
   updatedAt   DateTime  @updatedAt
   projects    Project[]
 
+  @@index([published, order])
   @@map("services")
 }
 
@@ -177,6 +179,7 @@ model Project {
   serviceId    String?
   service      Service?  @relation(fields: [serviceId], references: [id])
 
+  @@index([published, featured, createdAt])
   @@map("projects")
 }
 
@@ -197,6 +200,7 @@ model Post {
   authorId    String
   author      User      @relation(fields: [authorId], references: [id])
 
+  @@index([published, featured, publishedAt])
   @@map("posts")
 }
 
@@ -216,6 +220,7 @@ model Testimonial {
   authorId  String?
   author    User?    @relation(fields: [authorId], references: [id])
 
+  @@index([approved, featured, createdAt])
   @@map("testimonials")
 }
 
@@ -235,6 +240,7 @@ model TeamMember {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  @@index([published, order])
   @@map("team_members")
 }
 
@@ -264,6 +270,7 @@ model ContactSubmission {
   status    String   @default("new") // new, read, replied, archived
   createdAt DateTime @default(now())
 
+  @@index([createdAt])
   @@map("contact_submissions")
 }
 

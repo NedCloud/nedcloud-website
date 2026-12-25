@@ -1,12 +1,9 @@
-'use client'
-
-import { ReactNode } from 'react'
+import { ButtonHTMLAttributes, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
-import { motion, HTMLMotionProps } from 'motion/react'
 
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
 
-interface ButtonProps extends Omit<HTMLMotionProps<'button'>, 'children'> {
+interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant
   children: ReactNode
   iconLeft?: ReactNode
@@ -24,8 +21,9 @@ export const Button = ({
   disabled,
   ...props
 }: ButtonProps) => {
+  const isDisabled = Boolean(disabled || isLoading)
   const baseClasses =
-    'px-4 py-2 rounded-lg font-medium transition-all duration-300 flex items-center justify-center gap-2'
+    'px-4 py-2 rounded-lg font-medium transition-all duration-200 flex items-center justify-center gap-2'
 
   const variants: Record<ButtonVariant, string> = {
     primary:
@@ -39,24 +37,22 @@ export const Button = ({
   const buttonClasses = cn(
     baseClasses,
     variants[variant],
-    {
-      'opacity-50 cursor-not-allowed': disabled || isLoading,
-      'cursor-wait': isLoading,
-    },
+    isDisabled
+      ? 'opacity-50 cursor-not-allowed'
+      : 'hover:scale-[1.02] active:scale-[0.98]',
+    isLoading && 'cursor-wait',
     className
   )
 
   return (
-    <motion.button
-      whileHover={disabled ? undefined : { scale: 1.02 }}
-      whileTap={disabled ? undefined : { scale: 0.98 }}
-      disabled={disabled || isLoading}
+    <button
+      disabled={isDisabled}
       className={buttonClasses}
       {...props}
     >
       {iconLeft && <span>{iconLeft}</span>}
       {isLoading ? 'Loading...' : children}
       {iconRight && <span>{iconRight}</span>}
-    </motion.button>
+    </button>
   )
 }

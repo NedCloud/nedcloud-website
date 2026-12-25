@@ -3,7 +3,7 @@ import { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft, ExternalLink, Calendar } from 'lucide-react'
-import { prisma } from '@/lib/prisma'
+import { getProjectBySlug } from '@/lib/content'
 import { Header } from '@/components/layout/Header'
 import { Footer } from '@/components/layout/Footer'
 import { Button } from '@/components/ui/Button'
@@ -20,10 +20,7 @@ interface ProjectPageProps {
 export async function generateMetadata({ params }: ProjectPageProps): Promise<Metadata> {
   const { slug } = await params
   const [project, settings] = await Promise.all([
-    prisma.project.findUnique({
-      where: { slug },
-      select: { title: true, description: true, published: true },
-    }),
+    getProjectBySlug(slug),
     getSiteSettings(),
   ])
 
@@ -39,12 +36,7 @@ export async function generateMetadata({ params }: ProjectPageProps): Promise<Me
 
 export default async function ProjectDetailPage({ params }: ProjectPageProps) {
   const { slug } = await params
-  const project = await prisma.project.findUnique({
-    where: { slug },
-    include: {
-      service: { select: { title: true, slug: true, published: true } },
-    },
-  })
+  const project = await getProjectBySlug(slug)
 
   if (!project || !project.published) {
     notFound()

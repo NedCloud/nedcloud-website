@@ -1,6 +1,6 @@
 import { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { prisma } from '@/lib/prisma'
+import { getServiceBySlug } from '@/lib/content'
 import { Header } from '@/components/layout/Header'
 import { Footer } from '@/components/layout/Footer'
 import { ArrowRight, Check, Cpu, Server, Cloud, Code } from 'lucide-react'
@@ -25,13 +25,11 @@ interface ServicePageProps {
 export async function generateMetadata({ params }: ServicePageProps): Promise<Metadata> {
   const { slug } = await params
   const [service, settings] = await Promise.all([
-    prisma.service.findUnique({
-      where: { slug },
-    }),
+    getServiceBySlug(slug),
     getSiteSettings(),
   ])
 
-  if (!service) {
+  if (!service || !service.published) {
     return { title: 'Service Not Found' }
   }
 
@@ -43,9 +41,7 @@ export async function generateMetadata({ params }: ServicePageProps): Promise<Me
 
 export default async function ServicePage({ params }: ServicePageProps) {
   const { slug } = await params
-  const service = await prisma.service.findUnique({
-    where: { slug },
-  })
+  const service = await getServiceBySlug(slug)
 
   if (!service || !service.published) {
     notFound()

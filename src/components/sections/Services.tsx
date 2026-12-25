@@ -1,6 +1,6 @@
 import { Brain, Server, Cloud, Code, ArrowRight, Cpu } from 'lucide-react'
 import Link from 'next/link'
-import { prisma } from '@/lib/prisma'
+import { getPublishedServices } from '@/lib/content'
 import { Card } from '@/components/ui/Card'
 
 const iconMap: Record<string, typeof Cpu> = {
@@ -22,18 +22,7 @@ interface ServicesProps {
 }
 
 export async function Services({ showHeader = true }: ServicesProps = {}) {
-  const services = await prisma.service.findMany({
-    where: { published: true },
-    orderBy: { order: 'asc' },
-    select: {
-      id: true,
-      title: true,
-      slug: true,
-      description: true,
-      icon: true,
-      order: true,
-    },
-  })
+  const services = await getPublishedServices()
 
   if (services.length === 0) {
     return null

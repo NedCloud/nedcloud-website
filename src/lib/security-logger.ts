@@ -5,8 +5,10 @@ const logsDir = process.env.SECURITY_LOG_DIR || path.join(process.cwd(), 'logs')
 const securityLogPath = path.join(logsDir, 'security.log')
 const rotatedLogPath = path.join(logsDir, 'security.log.1')
 const MAX_LOG_BYTES = 10 * 1024 * 1024
+const MAX_QUEUED_EVENTS = 500
 
 let writeQueue: Promise<void> = Promise.resolve()
+let pendingWrites = 0
 let logPermsEnsured = false
 
 async function ensureLogsDirectory() {
@@ -42,6 +44,10 @@ interface SecurityEvent {
 }
 
 function executeLogSecurityEvent(event: SecurityEvent) {
+  if (pendingWrites >= MAX_QUEUED_EVENTS) {
+    return Promise.resolve()
+  }
+  pendingWrites++
   writeQueue = writeQueue.then(async () => {
     try {
       await ensureLogsDirectory()
@@ -54,6 +60,8 @@ function executeLogSecurityEvent(event: SecurityEvent) {
       }
     } catch (error) {
       console.error('Failed to log security event:', error)
+    } finally {
+      pendingWrites--
     }
   })
   return writeQueue
@@ -108,6 +116,9 @@ function executeLogFormSubmission(ip: string, userAgent: string, formName: strin
 }
 
 function executeLogAPIRequest(ip: string, userAgent: string, method: string, route: string, userId?: string, status?: number) {
+  if (method === 'GET' && status === 200 && !userId) {
+    return
+  }
   const timestamp = new Date()
   const event = {
     type: 'API_REQUEST',
