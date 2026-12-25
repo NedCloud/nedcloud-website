@@ -6,10 +6,9 @@ node_modules/
 .next/
 
 # Environment files
-.env.local
-.env*.local
-.env*.prod
-.env*.production
+.env
+.env.*
+!.env.local.example
 
 # Logs
 logs/

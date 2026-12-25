@@ -35,4 +35,4 @@ prisma/
 - Never modify applied migrations; create a new migration instead
 - Never run `prisma migrate dev` in production — always use `prisma migrate deploy`
 - Never commit `.env.local` or database dumps
-- Note: `seed.ts` resets `testimonials` — do not re-run in production after adding real testimonials (use `scripts/set-user-password.ts` for password resets)
+- `seed.ts` is non-destructive by default; pass `SEED_RESET_CONTENT=true` to reset testimonials or `SEED_ROTATE_PASSWORD=true` to overwrite an existing admin password (prefer `scripts/set-user-password.ts` for recovery)

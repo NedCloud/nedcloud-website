@@ -3,12 +3,30 @@ import path from 'path'
 
 const logsDir = process.env.SECURITY_LOG_DIR || path.join(process.cwd(), 'logs')
 const securityLogPath = path.join(logsDir, 'security.log')
+const rotatedLogPath = path.join(logsDir, 'security.log.1')
+const MAX_LOG_BYTES = 10 * 1024 * 1024
+
+let writeQueue: Promise<void> = Promise.resolve()
+let logPermsEnsured = false
 
 async function ensureLogsDirectory() {
   try {
     await fs.access(logsDir)
   } catch {
     await fs.mkdir(logsDir, { recursive: true, mode: 0o750 })
+  }
+}
+
+async function rotateLogIfNeeded() {
+  try {
+    const stat = await fs.stat(securityLogPath)
+    if (stat.size >= MAX_LOG_BYTES) {
+      await fs.rename(securityLogPath, rotatedLogPath)
+      await fs.chmod(rotatedLogPath, 0o640).catch(() => undefined)
+      logPermsEnsured = false
+    }
+  } catch {
+    // Best-effort rotation check (e.g. file not created yet)
   }
 }
 
@@ -23,14 +41,22 @@ interface SecurityEvent {
   details?: Record<string, unknown>
 }
 
-async function executeLogSecurityEvent(event: SecurityEvent) {
-  try {
-    await ensureLogsDirectory()
-    const eventString = JSON.stringify(event, null, 2) + '\n\n'
-    await fs.appendFile(securityLogPath, eventString)
-  } catch (error) {
-    console.error('Failed to log security event:', error)
-  }
+function executeLogSecurityEvent(event: SecurityEvent) {
+  writeQueue = writeQueue.then(async () => {
+    try {
+      await ensureLogsDirectory()
+      await rotateLogIfNeeded()
+      const eventString = JSON.stringify(event, null, 2) + '\n\n'
+      await fs.appendFile(securityLogPath, eventString, { mode: 0o640 })
+      if (!logPermsEnsured) {
+        await fs.chmod(securityLogPath, 0o640)
+        logPermsEnsured = true
+      }
+    } catch (error) {
+      console.error('Failed to log security event:', error)
+    }
+  })
+  return writeQueue
 }
 
 function executeLogLoginAttempt(ip: string, userAgent: string, isSuccess: boolean, userId?: string) {

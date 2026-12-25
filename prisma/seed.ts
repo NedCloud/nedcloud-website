@@ -12,6 +12,14 @@ async function main() {
     process.exit(1)
   }
 
+  if (adminPassword.length < 8 || adminPassword.length > 128) {
+    console.error('Error: ADMIN_PASSWORD must be between 8 and 128 characters')
+    process.exit(1)
+  }
+
+  const resetContent = process.env.SEED_RESET_CONTENT === 'true'
+  const rotatePassword = process.env.SEED_ROTATE_PASSWORD === 'true'
+
   const adminUser = await prisma.user.upsert({
     where: { email: adminEmail },
     update: {},
@@ -34,8 +42,6 @@ async function main() {
     })
   }
 
-  // Always sync the credential password with ADMIN_PASSWORD so seed can rotate/recover it
-  const hashedPassword = await hashPassword(adminPassword)
   const existingCredential = await prisma.account.findFirst({
     where: {
       userId: adminUser.id,
@@ -44,11 +50,15 @@ async function main() {
   })
 
   if (existingCredential) {
-    await prisma.account.update({
-      where: { id: existingCredential.id },
-      data: { password: hashedPassword },
-    })
+    if (rotatePassword) {
+      const hashedPassword = await hashPassword(adminPassword)
+      await prisma.account.update({
+        where: { id: existingCredential.id },
+        data: { password: hashedPassword },
+      })
+    }
   } else {
+    const hashedPassword = await hashPassword(adminPassword)
     await prisma.account.create({
       data: {
         accountId: adminUser.id,
@@ -127,8 +137,6 @@ async function main() {
     })
   }
 
-  await prisma.testimonial.deleteMany({})
-
   const testimonials = [
     {
       name: 'Dennis Wals',
@@ -142,11 +150,20 @@ async function main() {
     },
   ]
 
-  for (const testimonial of testimonials) {
-    await prisma.testimonial.create({
-      data: testimonial,
-    })
-  }
+  await prisma.$transaction(async (tx) => {
+    if (resetContent) {
+      await tx.testimonial.deleteMany({})
+    }
+
+    const existingTestimonials = await tx.testimonial.count()
+    if (existingTestimonials === 0) {
+      for (const testimonial of testimonials) {
+        await tx.testimonial.create({
+          data: testimonial,
+        })
+      }
+    }
+  })
 
   await prisma.teamMember.upsert({
     where: { id: 'owner' },

@@ -27,8 +27,8 @@ async function main() {
     process.exit(1)
   }
 
-  if (password.length < 8) {
-    console.error('Error: USER_PASSWORD must be at least 8 characters')
+  if (password.length < 8 || password.length > 128) {
+    console.error('Error: USER_PASSWORD must be between 8 and 128 characters')
     process.exit(1)
   }
 

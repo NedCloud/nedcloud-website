@@ -4,7 +4,7 @@ import { execSync } from 'child_process'
 
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'admin@nedcloudsolutions.nl'
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'changeme-immediately-123!'
-const BASE_URL = process.env.BETTER_AUTH_URL || process.env.NEXTAUTH_URL || 'http://localhost:3000'
+const BASE_URL = process.env.BETTER_AUTH_URL || 'http://localhost:3000'
 
 test.describe.configure({ mode: 'serial' })
 

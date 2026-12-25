@@ -77,7 +77,7 @@ npm run dev                               # 4. Start app
    npm run prisma:deploy
    npm run prisma:seed
    ```
-   > **Heads up:** `prisma:seed` resets `testimonials`. Don't re-run it in production after adding real testimonials — use `scripts/set-user-password.ts` for password resets.
+   > **Safe by default:** `prisma:seed` won't wipe existing testimonials or overwrite an existing admin password unless you explicitly pass `SEED_RESET_CONTENT=true` or `SEED_ROTATE_PASSWORD=true`. For routine password/2FA recovery, use `scripts/set-user-password.ts`.
 
 6. **Run the dev server:**
    ```bash
@@ -97,7 +97,7 @@ npm run dev                               # 4. Start app
 | `npm run prisma:generate` | Regenerate Prisma client |
 | `npm run prisma:migrate` | Create/apply migrations (**dev only**) |
 | `npm run prisma:deploy` | Apply migrations (**prod / CI**) |
-| `npm run prisma:seed` | Load starter data + sync admin password |
+| `npm run prisma:seed` | Load starter data (non-destructive by default) |
 | `npm run prisma:studio` | Open DB GUI in browser |
 | `npm run test:e2e` | Run Playwright E2E tests |
 
@@ -115,7 +115,7 @@ npm run dev                               # 4. Start app
 
 2. **Create writable log folder (container runs as UID `1001`):**
    ```bash
-   mkdir -p logs && sudo chown 1001:1001 logs
+   mkdir -p logs && sudo chown 1001:1001 logs && chmod 750 logs
    ```
 
 3. **Start Postgres + run migrations:**

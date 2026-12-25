@@ -28,9 +28,26 @@ export async function GET(request: NextRequest) {
       }
     }
 
+    const isPrivileged =
+      session?.user?.role === 'ADMIN' || session?.user?.role === 'EDITOR'
+
     const team = await prisma.teamMember.findMany({
       where: all ? {} : { published: true },
       orderBy: { order: 'asc' },
+      select: {
+        id: true,
+        name: true,
+        role: true,
+        bio: true,
+        image: true,
+        email: isPrivileged,
+        linkedin: true,
+        github: true,
+        twitter: true,
+        order: true,
+        published: true,
+        ...(isPrivileged ? { createdAt: true, updatedAt: true } : {}),
+      },
     })
 
     logAPIRequest(

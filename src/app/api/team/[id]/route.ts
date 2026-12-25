@@ -35,8 +35,8 @@ export async function GET(
         twitter: true,
         order: true,
         published: true,
-        createdAt: true,
-        updatedAt: true,
+        createdAt: isPrivileged,
+        updatedAt: isPrivileged,
       },
     })
 
