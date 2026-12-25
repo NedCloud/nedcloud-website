@@ -130,36 +130,61 @@ export const Contact = ({
                   </div>
                 )}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="relative">
-                    <User className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 w-5 h-5" />
-                    <Input
-                      name="name"
-                      placeholder="Your Name"
-                      required
-                      className="pl-10"
-                    />
+                  <div>
+                    <label htmlFor="contact-name" className="block text-sm font-medium text-gray-300 mb-1.5">
+                      Name
+                    </label>
+                    <div className="relative">
+                      <User aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 w-5 h-5" />
+                      <Input
+                        id="contact-name"
+                        name="name"
+                        autoComplete="name"
+                        placeholder="Your Name"
+                        required
+                        className="pl-10"
+                      />
+                    </div>
                   </div>
-                  <div className="relative">
-                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 w-5 h-5" />
-                    <Input
-                      name="email"
-                      type="email"
-                      placeholder="Email Address"
-                      required
-                      className="pl-10"
-                    />
+                  <div>
+                    <label htmlFor="contact-email" className="block text-sm font-medium text-gray-300 mb-1.5">
+                      Email
+                    </label>
+                    <div className="relative">
+                      <Mail aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 w-5 h-5" />
+                      <Input
+                        id="contact-email"
+                        name="email"
+                        type="email"
+                        autoComplete="email"
+                        placeholder="Email Address"
+                        required
+                        className="pl-10"
+                      />
+                    </div>
                   </div>
                 </div>
-                <div className="relative">
-                  <Building className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 w-5 h-5" />
+                <div>
+                  <label htmlFor="contact-company" className="block text-sm font-medium text-gray-300 mb-1.5">
+                    Company (optional)
+                  </label>
+                  <div className="relative">
+                    <Building aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 w-5 h-5" />
                     <Input
+                      id="contact-company"
                       name="company"
+                      autoComplete="organization"
                       placeholder="Company (optional)"
                       className="pl-10"
                     />
+                  </div>
                 </div>
                 <div>
+                  <label htmlFor="contact-message" className="block text-sm font-medium text-gray-300 mb-1.5">
+                    Message
+                  </label>
                   <textarea
+                    id="contact-message"
                     name="message"
                     placeholder="Tell me about your project..."
                     required
@@ -175,6 +200,7 @@ export const Contact = ({
                     id="_hp"
                     name="_hp"
                     tabIndex={-1}
+                    aria-hidden="true"
                     autoComplete="off"
                     suppressHydrationWarning
                   />

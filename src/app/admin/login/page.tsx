@@ -92,8 +92,12 @@ function AdminLoginContent() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="relative">
-              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 w-5 h-5" />
+              <label htmlFor="login-email" className="sr-only">
+                Email
+              </label>
+              <Mail aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 w-5 h-5" />
               <Input
+                id="login-email"
                 name="email"
                 type="email"
                 placeholder="Email"
@@ -104,8 +108,12 @@ function AdminLoginContent() {
             </div>
 
             <div className="relative">
-              <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 w-5 h-5" />
+              <label htmlFor="login-password" className="sr-only">
+                Password
+              </label>
+              <Lock aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 w-5 h-5" />
               <Input
+                id="login-password"
                 name="password"
                 type="password"
                 placeholder="Password"

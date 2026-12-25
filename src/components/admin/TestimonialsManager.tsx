@@ -267,8 +267,9 @@ export function TestimonialsManager({ initialTestimonials }: { initialTestimonia
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">Content *</label>
+                <label htmlFor="testimonial-content" className="block text-sm font-medium text-gray-300 mb-2">Content *</label>
                 <textarea
+                  id="testimonial-content"
                   value={editingTestimonial.content || ''}
                   onChange={(e) => setEditingTestimonial({ ...editingTestimonial, content: e.target.value })}
                   placeholder="What did the client say about your work?"
@@ -285,12 +286,13 @@ export function TestimonialsManager({ initialTestimonials }: { initialTestimonia
               />
 
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">Rating</label>
-                <div className="flex gap-2">
+                <span id="testimonial-rating-label" className="block text-sm font-medium text-gray-300 mb-2">Rating</span>
+                <div role="group" aria-labelledby="testimonial-rating-label" className="flex gap-2">
                   {[1, 2, 3, 4, 5].map((rating) => (
                     <button
                       key={rating}
                       type="button"
+                      aria-label={`Rate ${rating} out of 5 stars`}
                       onClick={() => setEditingTestimonial({ ...editingTestimonial, rating })}
                       className="p-2 rounded-lg transition-colors hover:bg-dark-700"
                     >

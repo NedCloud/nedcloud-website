@@ -260,8 +260,9 @@ export function TeamManager({ initialMembers }: { initialMembers: TeamMember[] }
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">Bio</label>
+                <label htmlFor="member-bio" className="block text-sm font-medium text-gray-300 mb-2">Bio</label>
                 <textarea
+                  id="member-bio"
                   value={editingMember.bio || ''}
                   onChange={(e) => setEditingMember({ ...editingMember, bio: e.target.value })}
                   placeholder="Short bio about the team member"

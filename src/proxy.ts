@@ -11,8 +11,8 @@ function buildCspHeader(nonce: string, isDev: boolean): string {
   const directives = [
     "default-src 'self'",
     isDev
-      ? `script-src 'nonce-${nonce}' 'strict-dynamic' 'unsafe-eval' 'unsafe-inline' http: https:`
-      : `script-src 'nonce-${nonce}' 'strict-dynamic' 'unsafe-inline' https:`,
+      ? `script-src 'nonce-${nonce}' 'strict-dynamic' 'unsafe-eval'`
+      : `script-src 'nonce-${nonce}' 'strict-dynamic'`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
     "font-src 'self' data:",

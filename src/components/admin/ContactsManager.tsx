@@ -143,6 +143,7 @@ export function ContactsManager({ initialContacts }: { initialContacts: ContactS
                 </div>
                 <div className="flex items-center gap-2">
                   <select
+                    aria-label={`Status for ${contact.name}`}
                     value={contact.status}
                     onChange={(e) => updateStatus(contact.id, e.target.value as ContactStatus)}
                     className={`px-3 py-1 rounded-full text-sm border-0 cursor-pointer ${config.color}`}
@@ -171,6 +172,7 @@ export function ContactsManager({ initialContacts }: { initialContacts: ContactS
                 </a>
                 <button
                   onClick={() => deleteContact(contact.id)}
+                  aria-label={`Delete submission from ${contact.name}`}
                   className="p-2 text-gray-400 hover:text-red-400 hover:bg-dark-700 rounded-lg transition-colors"
                 >
                   <Trash2 size={16} />

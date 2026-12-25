@@ -378,10 +378,11 @@ export function SettingsManager({
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-300 mb-2">
+              <label htmlFor="site-description" className="block text-sm font-medium text-gray-300 mb-2">
                 Site Description
               </label>
               <textarea
+                id="site-description"
                 value={siteSettings.siteDescription}
                 onChange={(e) =>
                   setSiteSettings({ ...siteSettings, siteDescription: e.target.value })
@@ -450,8 +451,9 @@ export function SettingsManager({
 
         <div className="space-y-4 max-w-md">
           <div>
-            <label className="block text-sm font-medium text-gray-300 mb-2">Email</label>
+            <label htmlFor="profile-email" className="block text-sm font-medium text-gray-300 mb-2">Email</label>
             <input
+              id="profile-email"
               type="email"
               value={user.email}
               disabled

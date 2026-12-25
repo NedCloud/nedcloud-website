@@ -271,8 +271,9 @@ export function ProjectsManager({ initialProjects }: { initialProjects: Project[
               />
 
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">Description</label>
+                <label htmlFor="project-description" className="block text-sm font-medium text-gray-300 mb-2">Description</label>
                 <textarea
+                  id="project-description"
                   value={editingProject.description || ''}
                   onChange={(e) => setEditingProject({ ...editingProject, description: e.target.value })}
                   placeholder="Brief description"
@@ -282,8 +283,9 @@ export function ProjectsManager({ initialProjects }: { initialProjects: Project[
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">Content</label>
+                <label htmlFor="project-content" className="block text-sm font-medium text-gray-300 mb-2">Content</label>
                 <textarea
+                  id="project-content"
                   value={editingProject.content || ''}
                   onChange={(e) => setEditingProject({ ...editingProject, content: e.target.value })}
                   placeholder="Full project description (markdown supported)"
@@ -300,8 +302,9 @@ export function ProjectsManager({ initialProjects }: { initialProjects: Project[
               />
 
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">Technologies (one per line)</label>
+                <label htmlFor="project-technologies" className="block text-sm font-medium text-gray-300 mb-2">Technologies (one per line)</label>
                 <textarea
+                  id="project-technologies"
                   value={editingProject.technologies?.join('\n') || ''}
                   onChange={(e) => setEditingProject({ 
                     ...editingProject, 

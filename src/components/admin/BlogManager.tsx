@@ -297,8 +297,9 @@ export function BlogManager({ initialPosts }: { initialPosts: Post[] }) {
               />
 
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">Excerpt</label>
+                <label htmlFor="post-excerpt" className="block text-sm font-medium text-gray-300 mb-2">Excerpt</label>
                 <textarea
+                  id="post-excerpt"
                   value={editingPost.excerpt || ''}
                   onChange={(e) => setEditingPost({ ...editingPost, excerpt: e.target.value })}
                   placeholder="Brief summary for previews and SEO"
@@ -308,8 +309,9 @@ export function BlogManager({ initialPosts }: { initialPosts: Post[] }) {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">Content (Markdown)</label>
+                <label htmlFor="post-content" className="block text-sm font-medium text-gray-300 mb-2">Content (Markdown)</label>
                 <textarea
+                  id="post-content"
                   value={editingPost.content || ''}
                   onChange={(e) => setEditingPost({ ...editingPost, content: e.target.value })}
                   placeholder="# Heading&#10;&#10;Your blog content here..."
@@ -326,8 +328,9 @@ export function BlogManager({ initialPosts }: { initialPosts: Post[] }) {
               />
 
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">Tags (one per line)</label>
+                <label htmlFor="post-tags" className="block text-sm font-medium text-gray-300 mb-2">Tags (one per line)</label>
                 <textarea
+                  id="post-tags"
                   value={editingPost.tags?.join('\n') || ''}
                   onChange={(e) => setEditingPost({ 
                     ...editingPost, 

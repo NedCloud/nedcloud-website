@@ -229,8 +229,9 @@ export function ServicesManager({ initialServices }: { initialServices: Service[
               />
 
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">Description</label>
+                <label htmlFor="service-description" className="block text-sm font-medium text-gray-300 mb-2">Description</label>
                 <textarea
+                  id="service-description"
                   value={editingService.description || ''}
                   onChange={(e) => setEditingService({ ...editingService, description: e.target.value })}
                   placeholder="Brief description"
@@ -240,8 +241,9 @@ export function ServicesManager({ initialServices }: { initialServices: Service[
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">Content</label>
+                <label htmlFor="service-content" className="block text-sm font-medium text-gray-300 mb-2">Content</label>
                 <textarea
+                  id="service-content"
                   value={editingService.content || ''}
                   onChange={(e) => setEditingService({ ...editingService, content: e.target.value })}
                   placeholder="Full service description"
@@ -267,8 +269,9 @@ export function ServicesManager({ initialServices }: { initialServices: Service[
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">Features (one per line)</label>
+                <label htmlFor="service-features" className="block text-sm font-medium text-gray-300 mb-2">Features (one per line)</label>
                 <textarea
+                  id="service-features"
                   value={editingService.features?.join('\n') || ''}
                   onChange={(e) => setEditingService({ 
                     ...editingService, 

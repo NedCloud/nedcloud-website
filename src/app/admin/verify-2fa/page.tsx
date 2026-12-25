@@ -81,7 +81,11 @@ function Verify2FAContent() {
           )}
 
           <form onSubmit={handleVerify} className="space-y-4">
+            <label htmlFor="verify-2fa-code" className="sr-only">
+              {useBackupCode ? 'Backup code' : '6-digit verification code'}
+            </label>
             <Input
+              id="verify-2fa-code"
               type="text"
               value={code}
               onChange={(e) =>
