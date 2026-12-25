@@ -81,7 +81,7 @@ export default async function ServicePage({ params }: ServicePageProps) {
 
               <div className="glass-card p-8 mb-12">
                 <div
-                  className="prose prose-invert max-w-none"
+                  className="markdown-content max-w-none"
                   dangerouslySetInnerHTML={{ __html: renderMarkdown(service.content) }}
                 />
               </div>

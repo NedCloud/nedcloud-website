@@ -109,7 +109,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
 
               <div className="glass-card p-8">
                 <div
-                  className="prose prose-invert max-w-none"
+                  className="markdown-content max-w-none"
                   dangerouslySetInnerHTML={{
                     __html: renderMarkdown(post.content),
                   }}

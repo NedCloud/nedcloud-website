@@ -103,7 +103,7 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
               {project.content && (
                 <div className="glass-card p-8 mb-10">
                   <div
-                    className="prose prose-invert max-w-none"
+                    className="markdown-content max-w-none"
                     dangerouslySetInnerHTML={{
                       __html: renderMarkdown(project.content),
                     }}
