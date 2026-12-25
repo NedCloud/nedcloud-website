@@ -36,7 +36,7 @@ export async function Footer() {
           <div className="col-span-1 md:col-span-2">
             <Link href="/" className="flex items-center gap-2 mb-4">
               <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-neon-blue to-neon-purple flex items-center justify-center">
-                <span className="text-white font-bold text-xl">
+                <span className="text-dark-950 font-bold text-xl">
                   {settings.siteName.charAt(0)}
                 </span>
               </div>
@@ -67,7 +67,7 @@ export async function Footer() {
           </div>
 
           <div>
-            <h4 className="text-white font-semibold mb-4">Services</h4>
+            <h2 className="text-white font-semibold mb-4">Services</h2>
             <ul className="space-y-2">
               {services.map((service) => (
                 <li key={service.slug}>
@@ -83,7 +83,7 @@ export async function Footer() {
           </div>
 
           <div>
-            <h4 className="text-white font-semibold mb-4">Company</h4>
+            <h2 className="text-white font-semibold mb-4">Company</h2>
             <ul className="space-y-2">
               {companyLinks.map((link) => (
                 <li key={link.href}>
@@ -100,14 +100,14 @@ export async function Footer() {
         </div>
 
         <div className="mt-12 pt-8 border-t border-dark-700/50 flex flex-col md:flex-row items-center justify-between gap-4">
-          <p className="text-gray-500 text-sm" suppressHydrationWarning>
+          <p className="text-gray-400 text-sm" suppressHydrationWarning>
             &copy; {new Date().getFullYear()} {settings.siteName}. All rights reserved.
           </p>
-          <div className="flex items-center gap-6 text-sm text-gray-500">
-            <Link href="/privacy" className="hover:text-gray-400 transition-colors">
+          <div className="flex items-center gap-6 text-sm text-gray-400">
+            <Link href="/privacy" className="hover:text-white transition-colors">
               Privacy Policy
             </Link>
-            <Link href="/terms" className="hover:text-gray-400 transition-colors">
+            <Link href="/terms" className="hover:text-white transition-colors">
               Terms of Service
             </Link>
           </div>

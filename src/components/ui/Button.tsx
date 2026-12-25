@@ -27,7 +27,7 @@ export const Button = ({
 
   const variants: Record<ButtonVariant, string> = {
     primary:
-      'bg-neon-blue text-white hover:bg-neon-blue/90 active:bg-neon-blue/80',
+      'bg-neon-blue text-dark-950 font-semibold hover:bg-neon-blue/90 active:bg-neon-blue/80',
     secondary:
       'bg-dark-600 text-white hover:bg-dark-500 active:bg-dark-400 border border-dark-400',
     ghost: 'text-white hover:bg-dark-600/50 active:bg-dark-600/30',

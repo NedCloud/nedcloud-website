@@ -69,7 +69,7 @@ export default async function BlogPage() {
                           />
                         </div>
                       )}
-                      <div className="flex items-center gap-2 text-xs text-gray-500 mb-3">
+                      <div className="flex items-center gap-2 text-xs text-gray-400 mb-3">
                         <Calendar className="w-3.5 h-3.5" />
                         <span>{formatDate(post.publishedAt ?? post.createdAt)}</span>
                         {post.author?.name && (

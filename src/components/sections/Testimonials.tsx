@@ -55,7 +55,7 @@ export async function Testimonials() {
                   />
                 ) : (
                   <div className="w-12 h-12 rounded-full bg-gradient-to-br from-neon-blue to-neon-purple flex items-center justify-center">
-                    <span className="text-white font-semibold">
+                    <span className="text-dark-950 font-semibold">
                       {testimonial.name.charAt(0)}
                     </span>
                   </div>

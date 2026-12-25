@@ -217,7 +217,7 @@ export default async function AboutPage() {
                         <h3 className="text-lg font-semibold text-neon-blue">Routz</h3>
                         <p className="text-gray-400">IT Consulting &amp; Infrastructure</p>
                       </div>
-                      <span className="text-gray-500 text-sm">Netherlands</span>
+                      <span className="text-gray-400 text-sm">Netherlands</span>
                     </div>
                     <p className="text-gray-300 mt-2">
                       Consulting for enterprise clients across various industries, specializing
@@ -260,7 +260,7 @@ export default async function AboutPage() {
                   ].map(({ lang, level }) => (
                     <div key={lang} className="glass-card px-4 py-2">
                       <span className="text-gray-200">{lang}</span>
-                      <span className="text-gray-500 text-sm ml-2">({level})</span>
+                      <span className="text-gray-400 text-sm ml-2">({level})</span>
                     </div>
                   ))}
                 </div>

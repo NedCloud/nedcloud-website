@@ -32,7 +32,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           aria-describedby={errorId}
           className={cn(
             'w-full px-4 py-3 bg-dark-800/50 border border-dark-600 rounded-lg',
-            'text-gray-100 placeholder:text-gray-500',
+            'text-gray-100 placeholder:text-gray-400',
             'focus:outline-none focus:border-neon-blue focus:ring-1 focus:ring-neon-blue/50',
             'transition-all duration-200',
             hasError && 'border-red-500 focus:border-red-500 focus:ring-red-500/50',

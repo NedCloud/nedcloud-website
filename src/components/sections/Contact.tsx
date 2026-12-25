@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useRef, useEffect } from 'react'
-import { motion } from 'motion/react'
 import { Mail, User, Building, Send } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
@@ -71,12 +70,7 @@ export const Contact = ({
     <section className="py-24 bg-dark-900 mesh-background">
       <div className="container-custom section-padding">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-16">
-          <motion.div
-            initial={{ opacity: 0, x: -20 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6 }}
-          >
+          <div>
             <span className="text-neon-green text-sm font-medium uppercase tracking-wider">
               Contact
             </span>
@@ -106,14 +100,9 @@ export const Contact = ({
                 </div>
               )}
             </div>
-          </motion.div>
+          </div>
 
-          <motion.div
-            initial={{ opacity: 0, x: 20 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6 }}
-          >
+          <div>
             {isSubmitted ? (
               <div className="bg-dark-800/50 backdrop-blur-sm rounded-xl p-8 border border-dark-700/50 text-center">
                 <div className="w-16 h-16 rounded-full bg-neon-green/20 flex items-center justify-center mx-auto mb-4">
@@ -135,7 +124,7 @@ export const Contact = ({
                       Name
                     </label>
                     <div className="relative">
-                      <User aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 w-5 h-5" />
+                      <User aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
                       <Input
                         id="contact-name"
                         name="name"
@@ -151,7 +140,7 @@ export const Contact = ({
                       Email
                     </label>
                     <div className="relative">
-                      <Mail aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 w-5 h-5" />
+                      <Mail aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
                       <Input
                         id="contact-email"
                         name="email"
@@ -169,7 +158,7 @@ export const Contact = ({
                     Company (optional)
                   </label>
                   <div className="relative">
-                    <Building aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 w-5 h-5" />
+                    <Building aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
                     <Input
                       id="contact-company"
                       name="company"
@@ -190,7 +179,7 @@ export const Contact = ({
                     required
                     rows={5}
                     suppressHydrationWarning
-                    className="w-full px-4 py-3 bg-dark-800/50 border border-dark-600 rounded-lg text-gray-100 placeholder:text-gray-500 focus:outline-none focus:border-neon-blue focus:ring-1 focus:ring-neon-blue/50 transition-all resize-none"
+                    className="w-full px-4 py-3 bg-dark-800/50 border border-dark-600 rounded-lg text-gray-100 placeholder:text-gray-400 focus:outline-none focus:border-neon-blue focus:ring-1 focus:ring-neon-blue/50 transition-all resize-none"
                   />
                 </div>
                 <div aria-hidden="true" className="absolute left-[-9999px] top-[-9999px]">
@@ -216,7 +205,7 @@ export const Contact = ({
                 </Button>
               </form>
             )}
-          </motion.div>
+          </div>
         </div>
       </div>
     </section>

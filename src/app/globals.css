@@ -310,7 +310,7 @@
   }
 
   .markdown-content del {
-    @apply line-through text-gray-500;
+    @apply line-through text-gray-400;
   }
 
   .markdown-content ul {
