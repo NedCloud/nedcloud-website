@@ -7,9 +7,14 @@ import { Card } from '@/components/ui/Card'
 interface ProjectsProps {
   limit?: number
   showHeader?: boolean
+  deferRender?: boolean
 }
 
-export async function Projects({ limit, showHeader = true }: ProjectsProps = {}) {
+export async function Projects({
+  limit,
+  showHeader = true,
+  deferRender = false,
+}: ProjectsProps = {}) {
   const projects = await prisma.project.findMany({
     where: { published: true },
     orderBy: [{ featured: 'desc' }, { createdAt: 'desc' }],
@@ -25,8 +30,14 @@ export async function Projects({ limit, showHeader = true }: ProjectsProps = {})
     },
   })
 
+  const deferredClass = deferRender
+    ? projects.length === 0
+      ? ' section-deferred [--section-intrinsic-height:24rem]'
+      : ' section-deferred [--section-intrinsic-height:44rem]'
+    : ''
+
   return (
-    <section className="py-24 bg-dark-900">
+    <section className={`py-24 bg-dark-900${deferredClass}`}>
       <div className="container-custom section-padding">
         {showHeader && (
           <div className="text-center mb-16">
@@ -58,6 +69,8 @@ export async function Projects({ limit, showHeader = true }: ProjectsProps = {})
                       <img
                         src={project.image}
                         alt={project.title}
+                        loading="lazy"
+                        decoding="async"
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                       />
                     ) : (

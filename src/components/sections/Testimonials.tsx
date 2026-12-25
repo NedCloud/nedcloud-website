@@ -2,7 +2,11 @@
 import { Quote, Star } from 'lucide-react'
 import { prisma } from '@/lib/prisma'
 
-export async function Testimonials() {
+interface TestimonialsProps {
+  deferRender?: boolean
+}
+
+export async function Testimonials({ deferRender = false }: TestimonialsProps = {}) {
   const testimonials = await prisma.testimonial.findMany({
     where: { approved: true, featured: true },
     orderBy: { createdAt: 'desc' },
@@ -22,7 +26,9 @@ export async function Testimonials() {
   }
 
   return (
-    <section className="py-24 bg-dark-950">
+    <section
+      className={`py-24 bg-dark-950${deferRender ? ' section-deferred [--section-intrinsic-height:34rem]' : ''}`}
+    >
       <div className="container-custom section-padding">
         <div className="text-center mb-16">
           <span className="text-neon-purple text-sm font-medium uppercase tracking-wider">
@@ -51,6 +57,8 @@ export async function Testimonials() {
                   <img
                     src={testimonial.avatar}
                     alt={testimonial.name}
+                    loading="lazy"
+                    decoding="async"
                     className="w-12 h-12 rounded-full object-cover"
                   />
                 ) : (

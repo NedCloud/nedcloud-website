@@ -94,6 +94,8 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                   <img
                     src={post.coverImage}
                     alt={post.title}
+                    fetchPriority="high"
+                    decoding="async"
                     className="w-full h-full object-cover"
                   />
                 </div>

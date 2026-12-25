@@ -17,15 +17,16 @@ export default async function HomePage() {
       <Header />
       <main>
         <Hero />
-        <Services />
-        <Projects limit={3} />
-        <Testimonials />
+        <Services deferRender />
+        <Projects limit={3} deferRender />
+        <Testimonials deferRender />
         <Contact
           contactEmail={settings.email}
           contactLocation={settings.address}
+          deferRender
         />
       </main>
-      <Footer />
+      <Footer deferRender />
     </>
   )
 }

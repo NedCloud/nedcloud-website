@@ -11,7 +11,11 @@ const companyLinks = [
   { href: '/contact', label: 'Contact' },
 ]
 
-export async function Footer() {
+interface FooterProps {
+  deferRender?: boolean
+}
+
+export async function Footer({ deferRender = false }: FooterProps = {}) {
   const [settings, services] = await Promise.all([
     getSiteSettings(),
     getPublishedServices().catch(() => []),
@@ -30,7 +34,9 @@ export async function Footer() {
   ].filter((item): item is NonNullable<typeof item> => item !== null)
 
   return (
-    <footer className="bg-dark-950 border-t border-dark-700/50">
+    <footer
+      className={`bg-dark-950 border-t border-dark-700/50${deferRender ? ' section-deferred [--section-intrinsic-height:22rem]' : ''}`}
+    >
       <div className="container-custom section-padding !py-16">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-12">
           <div className="col-span-1 md:col-span-2">

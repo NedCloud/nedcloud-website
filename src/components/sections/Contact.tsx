@@ -8,11 +8,13 @@ import { Input } from '@/components/ui/Input'
 interface ContactProps {
   contactEmail?: string | null
   contactLocation?: string | null
+  deferRender?: boolean
 }
 
 export const Contact = ({
   contactEmail = 'info@nedcloudsolutions.nl',
   contactLocation = 'Netherlands',
+  deferRender = false,
 }: ContactProps = {}) => {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isSubmitted, setIsSubmitted] = useState(false)
@@ -67,7 +69,9 @@ export const Contact = ({
   }
 
   return (
-    <section className="py-24 bg-dark-900 mesh-background">
+    <section
+      className={`py-24 bg-dark-900 mesh-background${deferRender ? ' section-deferred [--section-intrinsic-height:40rem]' : ''}`}
+    >
       <div className="container-custom section-padding">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-16">
           <div>

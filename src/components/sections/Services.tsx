@@ -19,9 +19,13 @@ const colorMap: Record<string, string> = {
 
 interface ServicesProps {
   showHeader?: boolean
+  deferRender?: boolean
 }
 
-export async function Services({ showHeader = true }: ServicesProps = {}) {
+export async function Services({
+  showHeader = true,
+  deferRender = false,
+}: ServicesProps = {}) {
   const services = await getPublishedServices()
 
   if (services.length === 0) {
@@ -29,7 +33,9 @@ export async function Services({ showHeader = true }: ServicesProps = {}) {
   }
 
   return (
-    <section className="py-24 bg-dark-950">
+    <section
+      className={`py-24 bg-dark-950${deferRender ? ' section-deferred [--section-intrinsic-height:40rem]' : ''}`}
+    >
       <div className="container-custom section-padding">
         {showHeader && (
           <div className="text-center mb-16">

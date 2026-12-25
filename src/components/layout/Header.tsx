@@ -17,7 +17,7 @@ export const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 bg-dark-950/80 backdrop-blur-xl border-b border-dark-700/50">
+    <header className="fixed top-0 left-0 right-0 z-50 bg-dark-950/80 backdrop-blur-md border-b border-dark-700/50">
       <nav className="container-custom section-padding !py-4">
         <div className="flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2 group">

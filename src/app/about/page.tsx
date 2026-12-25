@@ -66,11 +66,13 @@ export default async function AboutPage() {
                               <img
                                 src={member.image}
                                 alt={member.name}
+                                loading="lazy"
+                                decoding="async"
                                 className="w-16 h-16 rounded-full object-cover border border-dark-600"
                               />
                             ) : (
                               <div className="w-16 h-16 rounded-full bg-gradient-to-br from-neon-blue to-neon-purple flex items-center justify-center shrink-0">
-                                <span className="text-white font-bold text-xl">
+                                <span className="text-dark-950 font-bold text-xl">
                                   {member.name.charAt(0)}
                                 </span>
                               </div>

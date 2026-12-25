@@ -27,10 +27,6 @@
   --color-brand-secondary: #a855f7;
   --color-brand-accent: #22c55e;
 
-  /* Fonts */
-  --font-family-sans: var(--font-inter), system-ui, sans-serif;
-  --font-family-mono: var(--font-jetbrains), Consolas, monospace;
-
   /* Animations */
   --animate-glow-pulse: glow-pulse 2s ease-in-out infinite;
   --animate-float: float 6s ease-in-out infinite;
@@ -211,7 +207,7 @@
 @layer components {
   .glass-card {
     background-color: color-mix(in srgb, var(--color-dark-800) 50%, transparent);
-    backdrop-filter: blur(var(--blur-xl, 24px));
+    backdrop-filter: blur(var(--blur-md, 12px));
     border: 1px solid color-mix(in srgb, var(--color-dark-700) 50%, transparent);
     border-radius: var(--radius-xl, 0.75rem);
   }
@@ -219,7 +215,7 @@
   .glass-card-hover {
     @apply transition-all duration-300 hover:border-neon-blue/30 hover:shadow-neon-blue/10;
     background-color: color-mix(in srgb, var(--color-dark-800) 50%, transparent);
-    backdrop-filter: blur(var(--blur-xl, 24px));
+    backdrop-filter: blur(var(--blur-md, 12px));
     border: 1px solid color-mix(in srgb, var(--color-dark-700) 50%, transparent);
     border-radius: var(--radius-xl, 0.75rem);
   }
@@ -371,5 +367,10 @@
 
   .glow-line {
     @apply absolute h-[1px] bg-gradient-to-r from-transparent via-neon-blue to-transparent;
+  }
+
+  .section-deferred {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto var(--section-intrinsic-height, 36rem);
   }
 }

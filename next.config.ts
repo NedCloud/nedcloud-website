@@ -4,6 +4,9 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   output: process.env.NODE_ENV === 'production' ? 'standalone' : undefined,
   allowedDevOrigins: ['192.168.10.200', 'www.nedcloudsolutions.nl', 'nedcloudsolutions.nl', '127.0.0.1'],
+  experimental: {
+    inlineCss: true,
+  },
 
   images: {
     remotePatterns: [

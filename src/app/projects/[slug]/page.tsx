@@ -87,6 +87,8 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
                   <img
                     src={project.image}
                     alt={project.title}
+                    fetchPriority="high"
+                    decoding="async"
                     className="w-full h-full object-cover"
                   />
                 </div>
