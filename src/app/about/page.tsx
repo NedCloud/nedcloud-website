@@ -51,7 +51,7 @@ export default async function AboutPage() {
                     I&apos;ve held <strong className="text-white">CCIE Data Center #44197</strong> for
                     nearly 12 years (since 2014) and was recognized as a Cisco Champion for 10 consecutive
                     years (2015–2025), alongside Cisco Certified DevNet Associate, AI Solutions on Cisco
-                    Infrastructure Essentials, TOGAF, and CompTIA Security+.
+                    Infrastructure Essentials, TOGAF 9 Certified (#99627, 11 years), and CompTIA Security+.
                   </p>
                   <p className="text-gray-300 text-lg leading-relaxed mt-4">
                     My top area of expertise is the <strong className="text-white">Cisco Data Center networking and server (UCS) stack</strong>,
@@ -283,7 +283,7 @@ export default async function AboutPage() {
                     'Cisco Champion 2015–2025',
                     'Cisco Certified DevNet Associate',
                     'AI Solutions on Cisco Infrastructure Essentials',
-                    'TOGAF Certified',
+                    'TOGAF 9 Certified #99627 (11 years)',
                     'CompTIA Security+',
                     'Microsoft Azure Fundamentals',
                     'LFS211: Linux Networking and Administration',

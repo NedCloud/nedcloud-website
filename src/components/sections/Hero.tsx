@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/Button'
 const highlights = [
   { icon: ShieldCheck, label: '~12 Years (#44197)', value: 'CCIE Data Center' },
   { icon: Network, label: 'ACI · Nexus · UCS', value: 'Cisco DC Stack' },
-  { icon: Layers, label: 'DWDM · FC/FCoE · FW/LB', value: 'Analyze & Troubleshoot' },
+  { icon: Layers, label: 'L2/L3 - ACI/SDN - FC/FCoE', value: 'Analyze & Troubleshoot' },
   { icon: Cpu, label: 'Firmware/SW · Cloud · AI', value: 'Upgrades & Modern Ops' },
 ]
 
@@ -18,7 +18,7 @@ export const Hero = () => {
         <div className="max-w-4xl mx-auto text-center">
           <div>
             <span className="inline-block px-4 py-2 rounded-full bg-dark-800/50 border border-dark-700 text-neon-blue text-sm font-medium mb-6">
-              CCIE Data Center #44197 · 25+ Years in Enterprise Infrastructure
+              CCIE Data Center #44197 - 25+ years in IT Infrastructure
             </span>
           </div>
 
