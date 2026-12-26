@@ -237,24 +237,6 @@ export default async function AboutPage() {
                   </p>
                 </div>
 
-                <h2 className="text-2xl font-bold text-white mt-8 mb-4">Experience</h2>
-                <div className="space-y-4">
-                  <div className="glass-card p-6">
-                    <div className="flex justify-between items-start">
-                      <div>
-                        <h3 className="text-lg font-semibold text-neon-blue">Routz</h3>
-                        <p className="text-gray-400">IT Consulting &amp; Infrastructure</p>
-                      </div>
-                      <span className="text-gray-400 text-sm">Netherlands</span>
-                    </div>
-                    <p className="text-gray-300 mt-2">
-                      Principal consulting for enterprise clients across industries, specializing in
-                      Cisco Data Center infrastructure (ACI, Nexus, UCS), optical and storage fabrics,
-                      WAN/cloud connectivity, migrations, and complex network troubleshooting.
-                    </p>
-                  </div>
-                </div>
-
                 <h2 className="text-2xl font-bold text-white mt-12 mb-6">Skills &amp; Expertise</h2>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                   {[
