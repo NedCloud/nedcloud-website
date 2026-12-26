@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { Mail } from 'lucide-react'
 import { getPublishedServices } from '@/lib/content'
 import { getSiteSettings } from '@/lib/site-settings'
+import { DEFAULT_SITE_SETTINGS_CONTENT } from '../../../prisma/content'
 import { LinkedinIcon, GithubIcon } from '@/components/ui/BrandIcons'
 
 const companyLinks = [
@@ -51,8 +52,7 @@ export async function Footer({ deferRender = false }: FooterProps = {}) {
               </span>
             </Link>
             <p className="text-gray-400 mb-6 max-w-md">
-              {settings.siteDescription ||
-                'Expert consulting in Agentic AI, Infrastructure, and Full-Stack Development.'}
+              {settings.siteDescription || DEFAULT_SITE_SETTINGS_CONTENT.siteDescription}
             </p>
             {socialItems.length > 0 && (
               <div className="flex items-center gap-4">

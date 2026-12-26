@@ -7,7 +7,8 @@ export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
   title: 'Services | Nedcloud Solutions',
-  description: 'Agentic AI, Infrastructure, Cloud, and Full-Stack Development services.',
+  description:
+    'Data Center infrastructure, Cisco ACI & UCS, DWDM/CWDM optical and FC/FCoE storage fabrics, analytical troubleshooting, firmware & software upgrades, cloud & WAN connectivity, and Agentic AI consulting by Michel van Kessel.',
 }
 
 export default function ServicesPage() {
@@ -22,11 +23,12 @@ export default function ServicesPage() {
                 Services
               </span>
               <h1 className="heading-xl text-white mt-4 mb-6">
-                What I Can Do For You
+                How I Can Help
               </h1>
               <p className="text-gray-400 text-lg">
-                From infrastructure architecture to intelligent AI agents, I help businesses
-                transform their technology landscape with modern solutions.
+                From Cisco Data Center architecture, analytical troubleshooting, and
+                production firmware &amp; software upgrades to cloud, WAN connectivity,
+                and practical Agentic AI automation.
               </p>
             </div>
           </div>

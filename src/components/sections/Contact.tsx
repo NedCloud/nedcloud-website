@@ -82,8 +82,9 @@ export const Contact = ({
               Let&apos;s Work Together
             </h2>
             <p className="text-gray-400 mb-8">
-              Ready to transform your infrastructure or explore AI solutions? 
-              I&apos;d love to hear about your project and discuss how I can help.
+              Planning a Cisco ACI or UCS architecture, preparing a critical firmware or
+              software upgrade, tracing a stubborn cross-layer production issue, or exploring
+              practical AI automation? Send a message and let&apos;s discuss your environment.
             </p>
             
             <div className="space-y-4">

@@ -74,11 +74,11 @@ List all services.
 [
   {
     "id": "clk123...",
-    "title": "Agentic AI",
-    "slug": "agentic-ai",
+    "title": "Cisco Data Center & Storage Fabrics",
+    "slug": "infrastructure",
     "description": "...",
     "content": "...",
-    "icon": "brain",
+    "icon": "server",
     "features": ["Feature 1", "Feature 2"],
     "order": 1,
     "published": true

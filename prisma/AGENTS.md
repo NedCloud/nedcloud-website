@@ -6,6 +6,7 @@
 
 ```
 prisma/
+├── content.ts       # Shared CMS seed & sync content definitions
 ├── schema.prisma    # Better Auth + CMS models (output: ../src/generated/prisma)
 ├── seed.ts          # Initial data + admin user provisioning/password rotation
 └── migrations/      # SQL migration history
@@ -27,7 +28,7 @@ prisma/
 - Better Auth models: `User`, `Session`, `Account`, `Verification`, `TwoFactor`, `Passkey`, `RateLimit`
 - CMS models: `Service`, `Project`, `Post`, `Testimonial`, `TeamMember`, `ContactSubmission`, `SiteSettings`, `Page`
 - User roles: `ADMIN`, `EDITOR`
-- Service slugs: `agentic-ai`, `infrastructure`, `cloud`, `fullstack`
+- Service slugs: `infrastructure`, `troubleshooting`, `upgrades`, `cloud-ai`
 - Prisma 7 uses `provider = "prisma-client"` and `@prisma/adapter-pg` (no legacy `binaryTargets`)
 
 ## ANTI-PATTERNS

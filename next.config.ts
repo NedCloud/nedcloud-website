@@ -16,6 +16,25 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  async redirects() {
+    return [
+      {
+        source: '/services/agentic-ai',
+        destination: '/services/cloud-ai',
+        permanent: true,
+      },
+      {
+        source: '/services/cloud',
+        destination: '/services/cloud-ai',
+        permanent: true,
+      },
+      {
+        source: '/services/fullstack',
+        destination: '/services',
+        permanent: true,
+      },
+    ]
+  },
   async headers() {
     return [
       {

@@ -30,6 +30,10 @@ export async function Projects({
     },
   })
 
+  if (limit && projects.length === 0) {
+    return null
+  }
+
   const deferredClass = deferRender
     ? projects.length === 0
       ? ' section-deferred [--section-intrinsic-height:24rem]'
@@ -48,16 +52,25 @@ export async function Projects({
               Featured Projects
             </h2>
             <p className="text-gray-400 max-w-2xl mx-auto">
-              A selection of projects showcasing expertise in AI, infrastructure, and development.
+              Selected engagements across Cisco Data Center infrastructure, migrations,
+              troubleshooting, cloud connectivity, and automation.
             </p>
           </div>
         )}
 
         {projects.length === 0 ? (
-          <div className="glass-card p-12 text-center max-w-2xl mx-auto">
-            <p className="text-gray-400">
-              No published projects yet. Add and publish projects in the admin panel to showcase them here.
+          <div className="glass-card p-12 text-center max-w-2xl mx-auto space-y-4">
+            <p className="text-gray-300">
+              Detailed case studies are being prepared. Get in touch to hear about recent
+              Cisco ACI, Nexus, UCS, optical/storage, upgrade, and troubleshooting engagements.
             </p>
+            <Link
+              href="/contact"
+              className="inline-flex items-center gap-2 text-neon-cyan hover:text-white transition-colors font-medium"
+            >
+              Discuss your environment
+              <ArrowRight className="w-4 h-4" />
+            </Link>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

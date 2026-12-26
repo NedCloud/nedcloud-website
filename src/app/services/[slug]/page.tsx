@@ -1,9 +1,9 @@
 import { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { getServiceBySlug } from '@/lib/content'
+import { getPublishedProjectCount, getServiceBySlug } from '@/lib/content'
 import { Header } from '@/components/layout/Header'
 import { Footer } from '@/components/layout/Footer'
-import { ArrowRight, Check, Cpu, Server, Cloud, Code } from 'lucide-react'
+import { Activity, ArrowRight, Brain, Check, Cpu, Server, Cloud, Code, RefreshCw } from 'lucide-react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/Button'
 import { renderMarkdown } from '@/lib/sanitize'
@@ -12,10 +12,12 @@ import { getSiteSettings } from '@/lib/site-settings'
 export const dynamic = 'force-dynamic'
 
 const iconMap: Record<string, typeof Cpu> = {
-  brain: Cpu,
+  brain: Brain,
   server: Server,
   cloud: Cloud,
   code: Code,
+  activity: Activity,
+  refresh: RefreshCw,
 }
 
 interface ServicePageProps {
@@ -41,7 +43,10 @@ export async function generateMetadata({ params }: ServicePageProps): Promise<Me
 
 export default async function ServicePage({ params }: ServicePageProps) {
   const { slug } = await params
-  const service = await getServiceBySlug(slug)
+  const [service, publishedProjectCount] = await Promise.all([
+    getServiceBySlug(slug),
+    getPublishedProjectCount(),
+  ])
 
   if (!service || !service.published) {
     notFound()
@@ -102,12 +107,18 @@ export default async function ServicePage({ params }: ServicePageProps) {
               <div className="flex flex-col sm:flex-row gap-4">
                 <Link href="/contact">
                   <Button variant="primary" iconRight={<ArrowRight size={18} />}>
-                    Get Started
+                    Discuss Your Infrastructure
                   </Button>
                 </Link>
-                <Link href="/projects">
-                  <Button variant="secondary">View Related Projects</Button>
-                </Link>
+                {publishedProjectCount > 0 ? (
+                  <Link href="/projects">
+                    <Button variant="secondary">View Projects</Button>
+                  </Link>
+                ) : (
+                  <Link href="/about">
+                    <Button variant="secondary">About Michel van Kessel</Button>
+                  </Link>
+                )}
               </div>
             </div>
           </div>

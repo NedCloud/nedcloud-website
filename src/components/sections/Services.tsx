@@ -1,4 +1,4 @@
-import { Brain, Server, Cloud, Code, ArrowRight, Cpu } from 'lucide-react'
+import { Activity, Brain, Server, Cloud, Code, ArrowRight, Cpu, RefreshCw } from 'lucide-react'
 import Link from 'next/link'
 import { getPublishedServices } from '@/lib/content'
 import { Card } from '@/components/ui/Card'
@@ -8,13 +8,17 @@ const iconMap: Record<string, typeof Cpu> = {
   server: Server,
   cloud: Cloud,
   code: Code,
+  activity: Activity,
+  refresh: RefreshCw,
 }
 
 const colorMap: Record<string, string> = {
   brain: 'text-neon-purple',
   server: 'text-neon-blue',
-  cloud: 'text-neon-cyan',
+  cloud: 'text-neon-purple',
   code: 'text-neon-green',
+  activity: 'text-neon-cyan',
+  refresh: 'text-neon-green',
 }
 
 interface ServicesProps {
@@ -43,11 +47,13 @@ export async function Services({
               Services
             </span>
             <h2 className="heading-lg text-white mt-4 mb-6">
-              What I Can Do For You
+              How I Can Help
             </h2>
             <p className="text-gray-400 max-w-2xl mx-auto">
-              Bridging 25 years of infrastructure expertise with Agentic AI capabilities.
-              Designing platforms where AI agents become operational assets.
+              Nearly 12 years as a CCIE Data Center specialist — deeply analytical
+              troubleshooting, complex firmware &amp; software upgrades, and end-to-end
+              architecture across Cisco ACI, UCS, optical, storage, cloud, and WAN,
+              extended with practical Agentic AI.
             </p>
           </div>
         )}

@@ -7,7 +7,8 @@ export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
   title: 'Projects | Nedcloud Solutions',
-  description: 'Portfolio of infrastructure, AI, and development projects.',
+  description:
+    'Selected engagements in Cisco Data Center infrastructure, ACI, UCS, cloud & WAN connectivity, troubleshooting, and automation.',
 }
 
 export default function ProjectsPage() {
@@ -25,7 +26,8 @@ export default function ProjectsPage() {
                 Projects
               </h1>
               <p className="text-gray-400 text-lg">
-                A selection of projects showcasing expertise in AI, infrastructure, and development.
+                Selected engagements across Cisco Data Center infrastructure, migrations,
+                troubleshooting, cloud connectivity, and automation.
               </p>
             </div>
           </div>

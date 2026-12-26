@@ -1,12 +1,12 @@
-import { ArrowRight, Cpu, Code, Network, Activity } from 'lucide-react'
+import { ArrowRight, Cpu, Layers, Network, ShieldCheck } from 'lucide-react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/Button'
 
 const highlights = [
-  { icon: Network, label: '25+ Years', value: 'Infrastructure' },
-  { icon: Cpu, label: 'CCIE Champion', value: 'Data Center' },
-  { icon: Activity, label: 'Self-Healing', value: 'Systems' },
-  { icon: Code, label: 'Agentic AI', value: 'Platforms' },
+  { icon: ShieldCheck, label: '~12 Years (#44197)', value: 'CCIE Data Center' },
+  { icon: Network, label: 'ACI · Nexus · UCS', value: 'Cisco DC Stack' },
+  { icon: Layers, label: 'DWDM · FC/FCoE · FW/LB', value: 'Analyze & Troubleshoot' },
+  { icon: Cpu, label: 'Firmware/SW · Cloud · AI', value: 'Upgrades & Modern Ops' },
 ]
 
 export const Hero = () => {
@@ -18,29 +18,32 @@ export const Hero = () => {
         <div className="max-w-4xl mx-auto text-center">
           <div>
             <span className="inline-block px-4 py-2 rounded-full bg-dark-800/50 border border-dark-700 text-neon-blue text-sm font-medium mb-6">
-              Where Infrastructure Meets Intelligence
+              CCIE Data Center #44197 · 25+ Years in Enterprise Infrastructure
             </span>
           </div>
 
           <h1 className="heading-xl text-white mb-6">
-            Engineering{' '}
-            <span className="gradient-text">Intelligent Systems</span>{' '}
-            That Build Your Future
+            Enterprise Data Centers,{' '}
+            <span className="gradient-text">Engineered &amp; Solved</span>{' '}
+            End to End
           </h1>
 
-          <p className="text-xl text-gray-400 mb-8 max-w-2xl mx-auto">
-            25 years building enterprise infrastructure. Now pioneering self-healing,
-            multi-agent platforms that anticipate failures and optimize before problems occur.
+          <p className="text-xl text-gray-400 mb-8 max-w-3xl mx-auto">
+            I&apos;m Michel van Kessel — a CCIE Data Center holder for nearly 12 years with a
+            deeply analytical approach to infrastructure. I architect, analyze, troubleshoot,
+            and run complex firmware &amp; software upgrades across Cisco Data Center, ACI,
+            UCS, optical (DWDM/CWDM), storage (FC/FCoE), firewall, load balancer, cloud, and
+            WAN environments — extended with practical Agentic AI automation.
           </p>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-16">
             <Link href="/contact">
               <Button variant="primary" iconRight={<ArrowRight size={18} />}>
-                Start a Project
+                Discuss Your Infrastructure
               </Button>
             </Link>
             <Link href="/services">
-              <Button variant="secondary">View Services</Button>
+              <Button variant="secondary">Explore Services</Button>
             </Link>
           </div>
 

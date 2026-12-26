@@ -9,7 +9,8 @@ export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
   title: 'About | Nedcloud Solutions',
-  description: 'Learn about Michel van Kessel and Nedcloud Solutions - 25+ years of IT expertise.',
+  description:
+    'Michel van Kessel — CCIE Data Center #44197 for nearly 12 years. Analytical specialist in Cisco Data Center networking, ACI, UCS, DWDM/CWDM, FC/FCoE, firewalls, load balancers, firmware & software upgrades, troubleshooting, cloud, WAN, and Agentic AI.',
 }
 
 export default async function AboutPage() {
@@ -42,23 +43,38 @@ export default async function AboutPage() {
                 Michel van Kessel
               </h1>
 
-              <div className="prose prose-invert max-w-none">
+              <div className="max-w-none">
                 <div className="glass-card p-8 mb-8">
                   <p className="text-gray-300 text-lg leading-relaxed">
-                    IT professional since 2000 with 25+ years across data centers, cloud, storage, servers,
-                    and networking. CCIE Data Center #44197 certified (2014), Cisco Champion for 10 consecutive
-                    years (2015-2025), Cisco Certified DevNet Associate, and certified in AI Solutions on
-                    Cisco Infrastructure Essentials. TOGAF and CompTIA Security+ certified.
+                    I&apos;ve worked in enterprise IT since 2000 — over 25 years focused on data center
+                    infrastructure, data center platform software, cloud, WAN, and Internet connectivity.
+                    I&apos;ve held <strong className="text-white">CCIE Data Center #44197</strong> for
+                    nearly 12 years (since 2014) and was recognized as a Cisco Champion for 10 consecutive
+                    years (2015–2025), alongside Cisco Certified DevNet Associate, AI Solutions on Cisco
+                    Infrastructure Essentials, TOGAF, and CompTIA Security+.
                   </p>
                   <p className="text-gray-300 text-lg leading-relaxed mt-4">
-                    That foundation taught me how complex systems break, scale, and evolve. Now I&apos;m applying that expertise to the next paradigm shift: <strong className="text-white">Agentic AI for infrastructure and full-stack platforms</strong>.
+                    My top area of expertise is the <strong className="text-white">Cisco Data Center networking and server (UCS) stack</strong>,
+                    including <strong className="text-white">Cisco ACI</strong> — together with the optical
+                    (<strong className="text-white">DWDM/CWDM</strong>) and storage (<strong className="text-white">FC/FCoE</strong>)
+                    layers that connect them. I bring a strongly <strong className="text-white">analytical mindset</strong> to
+                    deep troubleshooting across every hop — switches, fabrics, servers, storage, firewalls,
+                    load balancers, WAN/Internet edge, and platform software — as well as planning and
+                    executing high-stakes <strong className="text-white">firmware and software upgrades</strong> safely
+                    in production.
+                  </p>
+                  <p className="text-gray-300 text-lg leading-relaxed mt-4">
+                    That hands-on foundation taught me how mission-critical systems actually behave under
+                    load, fail, and recover. Today I also extend that expertise into practical automation
+                    and <strong className="text-white">Agentic AI</strong> for infrastructure operations
+                    and modern platforms.
                   </p>
                 </div>
 
-                {team.length > 0 && (
+                {team.length > 1 && (
                   <div className="mb-12">
                     <h2 className="text-2xl font-bold text-white mt-12 mb-6">Team</h2>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 not-prose">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       {team.map((member) => (
                         <div key={member.id} className="glass-card p-6 flex flex-col gap-4">
                           <div className="flex items-center gap-4">
@@ -127,87 +143,97 @@ export default async function AboutPage() {
                   </div>
                 )}
 
-                <h2 className="text-2xl font-bold text-white mt-12 mb-6">The Foundation</h2>
+                <h2 className="text-2xl font-bold text-white mt-12 mb-6">Core Infrastructure Expertise</h2>
                 <div className="glass-card p-6 mb-6">
                   <ul className="space-y-3 text-gray-300">
                     <li className="flex items-start">
                       <span className="text-neon-blue mr-2">•</span>
-                      <span>25+ years designing and operating enterprise infrastructure at scale</span>
+                      <span>
+                        <strong className="text-white">Cisco Data Center &amp; Compute:</strong> Cisco ACI, Nexus/NX-OS fabrics, and the Cisco UCS server stack — design, migration, and lifecycle operations
+                      </span>
                     </li>
                     <li className="flex items-start">
                       <span className="text-neon-blue mr-2">•</span>
-                      <span>Deep networking expertise: Cisco CCIE Data Center, Palo Alto, Fortinet, LB, SDN, SDWAN</span>
+                      <span>
+                        <strong className="text-white">Optical &amp; Storage Fabrics:</strong> DWDM/CWDM optical transport and Fibre Channel (FC) / FCoE storage networking across Cisco MDS, Brocade, and NetApp
+                      </span>
                     </li>
                     <li className="flex items-start">
                       <span className="text-neon-blue mr-2">•</span>
-                      <span>Cloud architecture: Azure, AWS, GCP, hybrid/multi-cloud environments</span>
+                      <span>
+                        <strong className="text-white">Analytical Troubleshooting &amp; Root-Cause Analysis:</strong> Methodical, evidence-driven diagnostics across switches, ACI, UCS, optical links, storage fabrics, firewalls, load balancers, WAN/Internet edge, and platform software
+                      </span>
                     </li>
                     <li className="flex items-start">
                       <span className="text-neon-blue mr-2">•</span>
-                      <span>Storage and compute: NetApp, VMware, containerization, Docker</span>
+                      <span>
+                        <strong className="text-white">Firmware &amp; Software Upgrades:</strong> End-to-end lifecycle upgrades for Cisco ACI, Nexus/NX-OS, Cisco UCS, Cisco MDS/Brocade SAN, firewalls, Citrix NetScaler, and data center platform software — with compatibility validation, minimal-downtime execution, and clean rollback plans
+                      </span>
                     </li>
                     <li className="flex items-start">
                       <span className="text-neon-blue mr-2">•</span>
-                      <span>Industry certifications: TOGAF, Cisco CCIE Data Center, Microsoft (Azure), NetApp Storage</span>
+                      <span>
+                        <strong className="text-white">Edge, Firewalls, Load Balancers &amp; Cloud:</strong> Cisco Firepower/ASA, Palo Alto, Fortinet, Citrix NetScaler (ADC/VPX/SDX), WAN/Internet connectivity, SDN/SD-WAN, and hybrid/multi-cloud (Azure, AWS, GCP)
+                      </span>
+                    </li>
+                    <li className="flex items-start">
+                      <span className="text-neon-blue mr-2">•</span>
+                      <span>
+                        <strong className="text-white">Data Center Platform Software:</strong> VMware, Nutanix, NetApp storage, Linux networking, and containerized workloads
+                      </span>
                     </li>
                   </ul>
                 </div>
 
-                <h2 className="text-2xl font-bold text-white mt-12 mb-6">The Transformation</h2>
-                <div className="glass-card p-6 mb-6">
-                  <p className="text-gray-300 mb-4">
-                    Agentic AI is reshaping infrastructure operations. Moving from &ldquo;tools that assist&rdquo; to &ldquo;agents that execute.&rdquo; I&apos;m building production systems where AI agents autonomously:
-                  </p>
-                  <ul className="space-y-3 text-gray-300">
-                    <li className="flex items-start">
-                      <span className="text-neon-green mr-2">→</span>
-                      <span>Deploy and optimize LLMs and RAG pipelines with built-in observability and cost control</span>
-                    </li>
-                    <li className="flex items-start">
-                      <span className="text-neon-green mr-2">→</span>
-                      <span>Self-heal infrastructure through predictive monitoring, data and network traffic analysis, and incident detection</span>
-                    </li>
-                    <li className="flex items-start">
-                      <span className="text-neon-green mr-2">→</span>
-                      <span>Orchestrate multi-agent workflows that handle planning, testing, deployment, and rollback</span>
-                    </li>
-                    <li className="flex items-start">
-                      <span className="text-neon-green mr-2">→</span>
-                      <span>Automate DevOps pipelines end-to-end, from code generation to production monitoring</span>
-                    </li>
-                  </ul>
-                  <p className="text-gray-300 mt-4">
-                    I&apos;m not just deploying AI. I&apos;m designing agentic infrastructure platforms where AI agents become operational assets, enabling teams to focus on strategic work.
-                  </p>
-                </div>
-
-                <h2 className="text-2xl font-bold text-white mt-12 mb-6">Real-World Impact</h2>
+                <h2 className="text-2xl font-bold text-white mt-12 mb-6">Where I Add the Most Value</h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="glass-card p-4">
-                    <h3 className="text-neon-blue font-semibold mb-2">Secure, Multi-Tenant LLM Platforms</h3>
-                    <p className="text-gray-300 text-sm">Enterprise-grade LLM deployments with governance and security frameworks</p>
+                  <div className="glass-card p-5">
+                    <h3 className="text-neon-blue font-semibold mb-2">Analytical Troubleshooting &amp; Root-Cause Analysis</h3>
+                    <p className="text-gray-300 text-sm">
+                      Methodical, cross-layer fault analysis across optical links (DWDM/CWDM), Nexus/ACI fabrics, UCS servers, FC/FCoE storage, firewalls, load balancers, WAN, and platform software — getting to the true root cause, not guesswork.
+                    </p>
                   </div>
-                  <div className="glass-card p-4">
-                    <h3 className="text-neon-blue font-semibold mb-2">Internal AI Ops Assistants</h3>
-                    <p className="text-gray-300 text-sm">AI agents that troubleshoot, analyze, and escalate infrastructure issues</p>
+                  <div className="glass-card p-5">
+                    <h3 className="text-neon-blue font-semibold mb-2">Firmware &amp; Software Upgrades</h3>
+                    <p className="text-gray-300 text-sm">
+                      Structured, low-risk production upgrades across Cisco ACI, Nexus, UCS (Fabric Interconnects, IOMs, servers), Cisco MDS/Brocade SAN, firewalls, Citrix NetScaler, and VMware/Nutanix platform software — including HCL checks, pre-flight audits, and rollback planning.
+                    </p>
                   </div>
-                  <div className="glass-card p-4">
-                    <h3 className="text-neon-blue font-semibold mb-2">Infrastructure-as-Code with AI</h3>
-                    <p className="text-gray-300 text-sm">AI agents in secure environments that propose, test, and deploy changes</p>
+                  <div className="glass-card p-5">
+                    <h3 className="text-neon-blue font-semibold mb-2">Cisco ACI, Nexus &amp; UCS Architecture</h3>
+                    <p className="text-gray-300 text-sm">
+                      Design, migrations, and health reviews for Cisco Data Center fabrics and unified compute integrated with FC/FCoE SAN and DWDM/CWDM interconnects.
+                    </p>
                   </div>
-                  <div className="glass-card p-4">
-                    <h3 className="text-neon-blue font-semibold mb-2">Predictive Systems</h3>
-                    <p className="text-gray-300 text-sm">Configurations that prevent failures before they cascade</p>
+                  <div className="glass-card p-5">
+                    <h3 className="text-neon-blue font-semibold mb-2">Cloud, WAN &amp; Platform Modernization</h3>
+                    <p className="text-gray-300 text-sm">
+                      Connecting on-premises data centers reliably to Internet, WAN, and public cloud platforms without sacrificing visibility, performance, or security.
+                    </p>
                   </div>
                 </div>
 
-                <h2 className="text-2xl font-bold text-white mt-12 mb-6">What This Means for Organizations</h2>
-                <div className="glass-card p-6">
-                  <p className="text-gray-300 leading-relaxed">
-                    AI agents will reshape teams, with enterprises rapidly reducing human-in-the-loop involvement as agent autonomy increases. Infrastructure isn&apos;t just &ldquo;being automated&rdquo;, it&apos;s becoming self-aware. Teams need people who understand both traditional infrastructure and how to build governance, orchestration, and security frameworks around autonomous AI agents.
+                <h2 className="text-2xl font-bold text-white mt-12 mb-6">Modern Extension: Automation &amp; Agentic AI</h2>
+                <div className="glass-card p-6 mb-6">
+                  <p className="text-gray-300 leading-relaxed mb-4">
+                    Because I come from decades of running and troubleshooting real data center environments, I approach automation and Agentic AI from an operator&apos;s perspective — focusing on reliability, observability, and clear guardrails rather than hype.
                   </p>
+                  <ul className="space-y-3 text-gray-300">
+                    <li className="flex items-start">
+                      <span className="text-neon-green mr-2">→</span>
+                      <span>AI-assisted operations and diagnostics that help teams analyze telemetry, traffic, and incidents faster</span>
+                    </li>
+                    <li className="flex items-start">
+                      <span className="text-neon-green mr-2">→</span>
+                      <span>Infrastructure-as-Code and DevNet automation with clear testing, validation, and rollback paths</span>
+                    </li>
+                    <li className="flex items-start">
+                      <span className="text-neon-green mr-2">→</span>
+                      <span>Secure, governed LLM and RAG deployments built on solid infrastructure foundations</span>
+                    </li>
+                  </ul>
                   <p className="text-gray-300 leading-relaxed mt-4">
-                    Because of my background as Lead Technical Consultant and Senior Engineer, I bridge strategy and execution. I partner with teams to define and troubleshoot issues, architect solutions, and lead implementations into production.
+                    As a Lead Technical Consultant and Senior Engineer, I bridge architecture and hands-on execution — partnering directly with your team to design solutions, resolve hard incidents, and deliver cleanly into production.
                   </p>
                 </div>
 
@@ -222,8 +248,9 @@ export default async function AboutPage() {
                       <span className="text-gray-400 text-sm">Netherlands</span>
                     </div>
                     <p className="text-gray-300 mt-2">
-                      Consulting for enterprise clients across various industries, specializing
-                      in data center infrastructure, cloud migrations, and network architecture.
+                      Principal consulting for enterprise clients across industries, specializing in
+                      Cisco Data Center infrastructure (ACI, Nexus, UCS), optical and storage fabrics,
+                      WAN/cloud connectivity, migrations, and complex network troubleshooting.
                     </p>
                   </div>
                 </div>
@@ -231,18 +258,18 @@ export default async function AboutPage() {
                 <h2 className="text-2xl font-bold text-white mt-12 mb-6">Skills &amp; Expertise</h2>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                   {[
-                    'CCIE Data Center',
-                    'Cisco ACI & SDN',
-                    'Palo Alto / Fortinet',
-                    'Azure / AWS / GCP',
-                    'VMware / NetApp',
-                    'LLM Deployment',
-                    'RAG Implementation',
-                    'Multi-Agent Systems',
-                    'Infrastructure-as-Code',
-                    'Python / TypeScript',
-                    'Docker / Kubernetes',
-                    'TOGAF Architecture',
+                    'CCIE Data Center #44197',
+                    'Cisco ACI & Nexus',
+                    'Cisco UCS Server Stack',
+                    'Analytical Troubleshooting',
+                    'Firmware & SW Upgrades',
+                    'DWDM / CWDM Optical',
+                    'Cisco MDS · Brocade (FC/FCoE)',
+                    'Firepower/ASA · Palo Alto · Fortinet',
+                    'Citrix NetScaler (ADC/VPX/SDX)',
+                    'VMware · Nutanix · NetApp',
+                    'WAN, Internet Edge & Cloud',
+                    'Automation & Agentic AI',
                   ].map((skill) => (
                     <div key={skill} className="glass-card p-3 text-center">
                       <span className="text-gray-300 text-sm">{skill}</span>
@@ -270,27 +297,20 @@ export default async function AboutPage() {
                 <h2 className="text-2xl font-bold text-white mt-8 mb-4">Certifications</h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {[
-                    'CCIE Data Center #44197',
+                    'CCIE Data Center #44197 (since 2014)',
+                    'Cisco Champion 2015–2025',
                     'Cisco Certified DevNet Associate',
-                    'Cisco Champion 2015-2025',
                     'AI Solutions on Cisco Infrastructure Essentials',
+                    'TOGAF Certified',
                     'CompTIA Security+',
                     'Microsoft Azure Fundamentals',
                     'LFS211: Linux Networking and Administration',
-                    'TOGAF Certified',
                   ].map((cert) => (
                     <div key={cert} className="glass-card p-4">
                       <span className="text-gray-200">{cert}</span>
                     </div>
                   ))}
                 </div>
-
-                <h2 className="text-2xl font-bold text-white mt-8 mb-4">Current Focus</h2>
-                <p className="text-gray-300">
-                  Now expanding into Agentic AI and full-stack development, combining decades
-                  of infrastructure expertise with modern AI capabilities to build intelligent
-                  automation solutions.
-                </p>
               </div>
             </div>
           </div>

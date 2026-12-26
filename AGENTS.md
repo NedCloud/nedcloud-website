@@ -52,6 +52,7 @@ src/
 │   └── validations.ts        # Zod input validation schemas
 └── proxy.ts                  # Per-request strict CSP nonce + optimistic cookie check for /admin/*
 prisma/
+├── content.ts                # Shared CMS seed & sync content definitions
 ├── schema.prisma             # Better Auth + CMS models
 ├── seed.ts                   # Initial data + admin provisioning/password rotation
 └── migrations/               # Database migration history
@@ -59,6 +60,7 @@ scripts/
 ├── backup.sh                 # Automated database backup (7-day retention)
 ├── restore.sh                # Database restoration script
 ├── set-user-password.ts      # Provision/reset user credentials (supports RESET_2FA=true)
+├── sync-cms-content.ts       # Idempotent CMS copy sync for existing DBs
 ├── e2e-db-helper.ts          # Playwright E2E database helper
 └── analyze-logs.ts           # Security log analysis utility
 docs/
@@ -134,6 +136,7 @@ npm run test:e2e         # Playwright E2E tests
 docker compose --env-file .env.local up -d postgres
 docker compose --env-file .env.local --profile migrate run --rm migrate
 docker compose --env-file .env.local --profile migrate run --rm migrate npx prisma db seed
+docker compose --env-file .env.local --profile migrate run --rm --build migrate npx tsx scripts/sync-cms-content.ts
 docker compose --env-file .env.local up -d --build app
 ```
 
@@ -141,7 +144,7 @@ docker compose --env-file .env.local up -d --build app
 
 - Prisma 7 uses `provider = "prisma-client"` with `output = "../src/generated/prisma"` and `@prisma/adapter-pg`
 - PostgreSQL 19 official Docker image uses `/var/lib/postgresql` as its volume mount target (versioned `PGDATA` subdirectory)
-- Service slugs: `agentic-ai`, `infrastructure`, `cloud`, `fullstack`
+- Service slugs: `infrastructure`, `troubleshooting`, `upgrades`, `cloud-ai`
 
 <!-- BEGIN:nextjs-agent-rules -->
 

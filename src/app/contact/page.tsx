@@ -8,7 +8,8 @@ export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
   title: 'Contact | Nedcloud Solutions',
-  description: 'Get in touch to discuss your project.',
+  description:
+    'Get in touch with Michel van Kessel at Nedcloud Solutions to discuss your data center, Cisco ACI/UCS, networking, cloud, or automation project.',
 }
 
 export default async function ContactPage() {

@@ -39,3 +39,9 @@ export const getPostBySlug = cache(async (slug: string) => {
     },
   })
 })
+
+export const getPublishedProjectCount = cache(async () => {
+  return prisma.project.count({
+    where: { published: true },
+  })
+})

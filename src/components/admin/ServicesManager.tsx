@@ -257,7 +257,7 @@ export function ServicesManager({ initialServices }: { initialServices: Service[
                   label="Icon"
                   value={editingService.icon || ''}
                   onChange={(e) => setEditingService({ ...editingService, icon: e.target.value })}
-                  placeholder="brain, server, cloud, code"
+                  placeholder="server, activity, refresh, cloud, brain, code"
                 />
 
                 <Input

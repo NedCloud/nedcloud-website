@@ -142,6 +142,12 @@ npm run dev                               # 4. Start app
 
 7. **Right after first login:** open `/admin/settings` and enable **TOTP 2FA** and/or add a **Passkey**.
 
+> **Updating CMS copy on an existing install?** Run the idempotent sync script after pulling (updates only `SiteSettings`, the owner `TeamMember`, and the 4 `Service` tiles — never touches users, auth, posts, projects, testimonials, or contacts):
+> ```bash
+> docker compose --env-file .env.local --profile migrate run --rm --build migrate npx tsx scripts/sync-cms-content.ts
+> ```
+> Locally on the host: `npx tsx scripts/sync-cms-content.ts`.
+
 > **Upgrading from an old PostgreSQL 16 volume?** Stop and read [docs/backup-restore-procedure.md](docs/backup-restore-procedure.md) first — PG 19 uses `/var/lib/postgresql` instead of `/var/lib/postgresql/data`.
 
 ---

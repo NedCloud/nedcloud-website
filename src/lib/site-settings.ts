@@ -1,6 +1,7 @@
 import { cache } from 'react'
 import { prisma } from '@/lib/prisma'
 import { DEFAULT_THEME, resolveTheme, type Theme } from '@/lib/themes'
+import { DEFAULT_SITE_SETTINGS_CONTENT } from '../../prisma/content'
 
 export interface PublicSiteSettings {
   id: string
@@ -22,19 +23,15 @@ export interface PublicSiteSettings {
 
 const DEFAULT_SETTINGS: PublicSiteSettings = {
   id: 'default',
-  siteName: 'Nedcloud Solutions',
-  siteTagline: 'Agentic AI & Infrastructure Consulting',
-  siteDescription:
-    'Expert consulting in Agentic AI, Infrastructure, and Full-Stack Development. 25+ years of experience in data centers, cloud, storage, and servers.',
+  siteName: DEFAULT_SITE_SETTINGS_CONTENT.siteName,
+  siteTagline: DEFAULT_SITE_SETTINGS_CONTENT.siteTagline,
+  siteDescription: DEFAULT_SITE_SETTINGS_CONTENT.siteDescription,
   logo: null,
   favicon: null,
-  email: 'info@nedcloudsolutions.nl',
+  email: DEFAULT_SITE_SETTINGS_CONTENT.email,
   phone: null,
-  address: 'Netherlands',
-  socialLinks: {
-    linkedin: 'https://www.linkedin.com/in/michelvankessel',
-    github: 'https://github.com/NedCloud',
-  },
+  address: DEFAULT_SITE_SETTINGS_CONTENT.address,
+  socialLinks: DEFAULT_SITE_SETTINGS_CONTENT.socialLinks,
   theme: DEFAULT_THEME,
 }
 

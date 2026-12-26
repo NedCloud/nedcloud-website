@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { headers } from 'next/headers'
 import { getSiteSettings } from '@/lib/site-settings'
+import { DEFAULT_SITE_SETTINGS_CONTENT } from '../../prisma/content'
 import './globals.css'
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -9,20 +10,32 @@ export async function generateMetadata(): Promise<Metadata> {
     ? `${settings.siteName} | ${settings.siteTagline}`
     : settings.siteName
   const description =
-    settings.siteDescription ||
-    'Expert consulting in Agentic AI, Infrastructure, and Full-Stack Development.'
+    settings.siteDescription || DEFAULT_SITE_SETTINGS_CONTENT.siteDescription
 
   return {
     title,
     description,
     keywords: [
+      'CCIE Data Center',
+      'Cisco ACI',
+      'Cisco UCS',
+      'Cisco MDS',
+      'Brocade',
+      'Data Center Infrastructure',
+      'DWDM',
+      'CWDM',
+      'FC',
+      'FCoE',
+      'Network Troubleshooting',
+      'Firmware Upgrades',
+      'Software Upgrades',
+      'Cisco Firepower',
+      'Citrix NetScaler',
+      'Nutanix',
+      'Firewalls',
+      'Load Balancers',
+      'Cloud & WAN',
       'Agentic AI',
-      'Infrastructure Consulting',
-      'Cloud',
-      'Data Center',
-      'Full-Stack Development',
-      'Cisco',
-      'CCIE',
     ],
     authors: [{ name: 'Michel van Kessel' }],
     openGraph: {
