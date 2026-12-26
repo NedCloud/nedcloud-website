@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic'
 export const metadata: Metadata = {
   title: 'Blog | Nedcloud Solutions',
   description:
-    'Technical notes and insights on Cisco Data Center infrastructure, ACI, UCS, networking, troubleshooting, and practical Agentic AI.',
+    'Field notes on Cisco data centers, ACI, UCS, networking, troubleshooting, upgrades, and automation.',
 }
 
 export default async function BlogPage() {
@@ -45,16 +45,16 @@ export default async function BlogPage() {
                 Articles &amp; Insights
               </h1>
               <p className="text-gray-400 text-lg">
-                Technical notes on Data Center infrastructure, Cisco ACI &amp; UCS,
-                networking, troubleshooting, and practical Agentic AI.
+                Field notes on Cisco data centers, networking, troubleshooting, upgrades,
+                and automation.
               </p>
             </div>
 
             {posts.length === 0 ? (
               <div className="glass-card p-12 text-center max-w-2xl mx-auto">
                 <p className="text-gray-400">
-                  No published articles yet. Check back soon for notes on Data Center
-                  infrastructure, Cisco ACI &amp; UCS troubleshooting, and practical AI automation.
+                  Nothing published yet. Check back soon for notes on Cisco ACI, UCS,
+                  troubleshooting, and upgrades.
                 </p>
               </div>
             ) : (

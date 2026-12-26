@@ -50,10 +50,8 @@ export async function Services({
               How I Can Help
             </h2>
             <p className="text-gray-400 max-w-2xl mx-auto">
-              Nearly 12 years as a CCIE Data Center specialist — deeply analytical
-              troubleshooting, complex firmware &amp; software upgrades, and end-to-end
-              architecture across Cisco ACI, UCS, optical, storage, cloud, and WAN,
-              extended with practical Agentic AI.
+              Design, upgrades, and deep troubleshooting across data center, storage, WAN,
+              and cloud, plus automation where it actually helps.
             </p>
           </div>
         )}

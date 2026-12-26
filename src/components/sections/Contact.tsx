@@ -82,9 +82,9 @@ export const Contact = ({
               Let&apos;s Work Together
             </h2>
             <p className="text-gray-400 mb-8">
-              Planning a Cisco ACI or UCS architecture, preparing a critical firmware or
-              software upgrade, tracing a stubborn cross-layer production issue, or exploring
-              practical AI automation? Send a message and let&apos;s discuss your environment.
+              Need help with a Cisco ACI or UCS design, an upcoming firmware upgrade,
+              or a stubborn production issue? Send me a message and tell me what you&apos;re
+              working on.
             </p>
             
             <div className="space-y-4">

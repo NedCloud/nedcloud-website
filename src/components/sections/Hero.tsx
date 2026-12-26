@@ -23,17 +23,15 @@ export const Hero = () => {
           </div>
 
           <h1 className="heading-xl text-white mb-6">
-            Enterprise Data Centers,{' '}
-            <span className="gradient-text">Engineered &amp; Solved</span>{' '}
-            End to End
+            Data Centers,{' '}
+            <span className="gradient-text">Built Right &amp; Fixed Fast.</span>
           </h1>
 
           <p className="text-xl text-gray-400 mb-8 max-w-3xl mx-auto">
-            I&apos;m Michel van Kessel — a CCIE Data Center holder for nearly 12 years with a
-            deeply analytical approach to infrastructure. I architect, analyze, troubleshoot,
-            and run complex firmware &amp; software upgrades across Cisco Data Center, ACI,
-            UCS, optical (DWDM/CWDM), storage (FC/FCoE), firewall, load balancer, cloud, and
-            WAN environments — extended with practical Agentic AI automation.
+            I&apos;m Michel van Kessel. Almost 12 years CCIE Data Center, 25+ years working
+            with Cisco ACI, Nexus, UCS, optical, storage, firewalls, load balancers, cloud,
+            and WAN. When something breaks or needs an upgrade without downtime, I&apos;m
+            the person you call.
           </p>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-16">

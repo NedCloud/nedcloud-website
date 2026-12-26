@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic'
 export const metadata: Metadata = {
   title: 'About | Nedcloud Solutions',
   description:
-    'Michel van Kessel — CCIE Data Center #44197 for nearly 12 years. Analytical specialist in Cisco Data Center networking, ACI, UCS, DWDM/CWDM, FC/FCoE, firewalls, load balancers, firmware & software upgrades, troubleshooting, cloud, WAN, and Agentic AI.',
+    'Michel van Kessel. CCIE Data Center #44197 for nearly 12 years, TOGAF 9 #99627 (11 years). 25+ years in Cisco Data Center networking, ACI, UCS, optical, storage, firewalls, NetScaler, upgrades, troubleshooting, cloud, and WAN.',
 }
 
 export default async function AboutPage() {
@@ -46,28 +46,26 @@ export default async function AboutPage() {
               <div className="max-w-none">
                 <div className="glass-card p-8 mb-8">
                   <p className="text-gray-300 text-lg leading-relaxed">
-                    I&apos;ve worked in enterprise IT since 2000 — over 25 years focused on data center
-                    infrastructure, data center platform software, cloud, WAN, and Internet connectivity.
-                    I&apos;ve held <strong className="text-white">CCIE Data Center #44197</strong> for
-                    nearly 12 years (since 2014) and was recognized as a Cisco Champion for 10 consecutive
-                    years (2015–2025), alongside Cisco Certified DevNet Associate, AI Solutions on Cisco
-                    Infrastructure Essentials, TOGAF 9 Certified (#99627, 11 years), and CompTIA Security+.
+                    I&apos;ve been working in IT infrastructure since 2000, mostly on data centers,
+                    platform software, cloud, WAN, and Internet connectivity. I&apos;ve held{' '}
+                    <strong className="text-white">CCIE Data Center #44197</strong> for nearly
+                    12 years (since 2014) and was a Cisco Champion for 10 consecutive years
+                    (2015–2025). I&apos;m also TOGAF 9 Certified (#99627, 11 years), Cisco Certified
+                    DevNet Associate, certified in AI Solutions on Cisco Infrastructure Essentials,
+                    and CompTIA Security+.
                   </p>
                   <p className="text-gray-300 text-lg leading-relaxed mt-4">
-                    My top area of expertise is the <strong className="text-white">Cisco Data Center networking and server (UCS) stack</strong>,
-                    including <strong className="text-white">Cisco ACI</strong> — together with the optical
+                    My main focus is the <strong className="text-white">Cisco Data Center networking and UCS stack</strong>,
+                    including <strong className="text-white">Cisco ACI</strong>, along with the optical
                     (<strong className="text-white">DWDM/CWDM</strong>) and storage (<strong className="text-white">FC/FCoE</strong>)
-                    layers that connect them. I bring a strongly <strong className="text-white">analytical mindset</strong> to
-                    deep troubleshooting across every hop — switches, fabrics, servers, storage, firewalls,
-                    load balancers, WAN/Internet edge, and platform software — as well as planning and
-                    executing high-stakes <strong className="text-white">firmware and software upgrades</strong> safely
+                    layers underneath. I like digging into hard production problems across every hop:
+                    switches, fabrics, servers, storage, firewalls, load balancers, WAN/Internet edge,
+                    and platform software. I also plan and run <strong className="text-white">firmware and software upgrades</strong> safely
                     in production.
                   </p>
                   <p className="text-gray-300 text-lg leading-relaxed mt-4">
-                    That hands-on foundation taught me how mission-critical systems actually behave under
-                    load, fail, and recover. Today I also extend that expertise into practical automation
-                    and <strong className="text-white">Agentic AI</strong> for infrastructure operations
-                    and modern platforms.
+                    More recently I&apos;ve been bringing automation and <strong className="text-white">Agentic AI</strong> into
+                    that work where it makes day-to-day operations faster and more reliable.
                   </p>
                 </div>
 
@@ -143,43 +141,43 @@ export default async function AboutPage() {
                   </div>
                 )}
 
-                <h2 className="text-2xl font-bold text-white mt-12 mb-6">Core Infrastructure Expertise</h2>
+                <h2 className="text-2xl font-bold text-white mt-12 mb-6">What I Work On</h2>
                 <div className="glass-card p-6 mb-6">
                   <ul className="space-y-3 text-gray-300">
                     <li className="flex items-start">
                       <span className="text-neon-blue mr-2">•</span>
                       <span>
-                        <strong className="text-white">Cisco Data Center &amp; Compute:</strong> Cisco ACI, Nexus/NX-OS fabrics, and the Cisco UCS server stack — design, migration, and lifecycle operations
+                        <strong className="text-white">Cisco Data Center &amp; Compute:</strong> Cisco ACI, Nexus/NX-OS fabrics, and Cisco UCS (design, migrations, and day-to-day operations)
                       </span>
                     </li>
                     <li className="flex items-start">
                       <span className="text-neon-blue mr-2">•</span>
                       <span>
-                        <strong className="text-white">Optical &amp; Storage Fabrics:</strong> DWDM/CWDM optical transport and Fibre Channel (FC) / FCoE storage networking across Cisco MDS, Brocade, and NetApp
+                        <strong className="text-white">Optical &amp; Storage Fabrics:</strong> DWDM/CWDM optical links and Fibre Channel (FC/FCoE) storage across Cisco MDS, Brocade, and NetApp
                       </span>
                     </li>
                     <li className="flex items-start">
                       <span className="text-neon-blue mr-2">•</span>
                       <span>
-                        <strong className="text-white">Analytical Troubleshooting &amp; Root-Cause Analysis:</strong> Methodical, evidence-driven diagnostics across switches, ACI, UCS, optical links, storage fabrics, firewalls, load balancers, WAN/Internet edge, and platform software
+                        <strong className="text-white">Troubleshooting &amp; Root-Cause Analysis:</strong> Finding what&apos;s actually wrong across switches, ACI, UCS, optical links, storage, firewalls, load balancers, WAN, and platform software
                       </span>
                     </li>
                     <li className="flex items-start">
                       <span className="text-neon-blue mr-2">•</span>
                       <span>
-                        <strong className="text-white">Firmware &amp; Software Upgrades:</strong> End-to-end lifecycle upgrades for Cisco ACI, Nexus/NX-OS, Cisco UCS, Cisco MDS/Brocade SAN, firewalls, Citrix NetScaler, and data center platform software — with compatibility validation, minimal-downtime execution, and clean rollback plans
+                        <strong className="text-white">Firmware &amp; Software Upgrades:</strong> Planning and running upgrades for Cisco ACI, Nexus/NX-OS, UCS, MDS/Brocade SAN, firewalls, Citrix NetScaler, and VMware/Nutanix, with HCL checks, low downtime, and a rollback plan
                       </span>
                     </li>
                     <li className="flex items-start">
                       <span className="text-neon-blue mr-2">•</span>
                       <span>
-                        <strong className="text-white">Edge, Firewalls, Load Balancers &amp; Cloud:</strong> Cisco Firepower/ASA, Palo Alto, Fortinet, Citrix NetScaler (ADC/VPX/SDX), WAN/Internet connectivity, SDN/SD-WAN, and hybrid/multi-cloud (Azure, AWS, GCP)
+                        <strong className="text-white">Edge, Firewalls, Load Balancers &amp; Cloud:</strong> Cisco Firepower/ASA, Palo Alto, Fortinet, Citrix NetScaler (ADC/VPX/SDX), WAN/Internet links, SDN/SD-WAN, and Azure, AWS, and GCP
                       </span>
                     </li>
                     <li className="flex items-start">
                       <span className="text-neon-blue mr-2">•</span>
                       <span>
-                        <strong className="text-white">Data Center Platform Software:</strong> VMware, Nutanix, NetApp storage, Linux networking, and containerized workloads
+                        <strong className="text-white">Data Center Platform Software:</strong> VMware, Nutanix, NetApp, Linux networking, and containers
                       </span>
                     </li>
                   </ul>
@@ -188,52 +186,52 @@ export default async function AboutPage() {
                 <h2 className="text-2xl font-bold text-white mt-12 mb-6">Where I Add the Most Value</h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="glass-card p-5">
-                    <h3 className="text-neon-blue font-semibold mb-2">Analytical Troubleshooting &amp; Root-Cause Analysis</h3>
+                    <h3 className="text-neon-blue font-semibold mb-2">Troubleshooting &amp; Root-Cause Analysis</h3>
                     <p className="text-gray-300 text-sm">
-                      Methodical, cross-layer fault analysis across optical links (DWDM/CWDM), Nexus/ACI fabrics, UCS servers, FC/FCoE storage, firewalls, load balancers, WAN, and platform software — getting to the true root cause, not guesswork.
+                      Tracing cross-layer faults from optical links (DWDM/CWDM) through Nexus/ACI, UCS, FC/FCoE storage, firewalls, load balancers, WAN, and platform software until the real cause is clear.
                     </p>
                   </div>
                   <div className="glass-card p-5">
                     <h3 className="text-neon-blue font-semibold mb-2">Firmware &amp; Software Upgrades</h3>
                     <p className="text-gray-300 text-sm">
-                      Structured, low-risk production upgrades across Cisco ACI, Nexus, UCS (Fabric Interconnects, IOMs, servers), Cisco MDS/Brocade SAN, firewalls, Citrix NetScaler, and VMware/Nutanix platform software — including HCL checks, pre-flight audits, and rollback planning.
+                      Low-risk production upgrades for Cisco ACI, Nexus, UCS (Fabric Interconnects, IOMs, servers), MDS/Brocade SAN, firewalls, Citrix NetScaler, and VMware/Nutanix. HCL checks, pre-flight audits, and rollback plans included.
                     </p>
                   </div>
                   <div className="glass-card p-5">
                     <h3 className="text-neon-blue font-semibold mb-2">Cisco ACI, Nexus &amp; UCS Architecture</h3>
                     <p className="text-gray-300 text-sm">
-                      Design, migrations, and health reviews for Cisco Data Center fabrics and unified compute integrated with FC/FCoE SAN and DWDM/CWDM interconnects.
+                      Design, migrations, and health reviews for Cisco data center fabrics and UCS compute connected to FC/FCoE SAN and DWDM/CWDM links.
                     </p>
                   </div>
                   <div className="glass-card p-5">
-                    <h3 className="text-neon-blue font-semibold mb-2">Cloud, WAN &amp; Platform Modernization</h3>
+                    <h3 className="text-neon-blue font-semibold mb-2">Cloud, WAN &amp; Platform Work</h3>
                     <p className="text-gray-300 text-sm">
-                      Connecting on-premises data centers reliably to Internet, WAN, and public cloud platforms without sacrificing visibility, performance, or security.
+                      Connecting on-prem data centers cleanly to the Internet, WAN, and public cloud without losing visibility, performance, or security.
                     </p>
                   </div>
                 </div>
 
-                <h2 className="text-2xl font-bold text-white mt-12 mb-6">Modern Extension: Automation &amp; Agentic AI</h2>
+                <h2 className="text-2xl font-bold text-white mt-12 mb-6">Automation &amp; Agentic AI</h2>
                 <div className="glass-card p-6 mb-6">
                   <p className="text-gray-300 leading-relaxed mb-4">
-                    Because I come from decades of running and troubleshooting real data center environments, I approach automation and Agentic AI from an operator&apos;s perspective — focusing on reliability, observability, and clear guardrails rather than hype.
+                    I approach automation and Agentic AI as an infrastructure operator: focus on reliability, visibility, and simple guardrails that actually save time.
                   </p>
                   <ul className="space-y-3 text-gray-300">
                     <li className="flex items-start">
                       <span className="text-neon-green mr-2">→</span>
-                      <span>AI-assisted operations and diagnostics that help teams analyze telemetry, traffic, and incidents faster</span>
+                      <span>AI-assisted diagnostics to sift through telemetry, traffic, and incident logs faster</span>
                     </li>
                     <li className="flex items-start">
                       <span className="text-neon-green mr-2">→</span>
-                      <span>Infrastructure-as-Code and DevNet automation with clear testing, validation, and rollback paths</span>
+                      <span>Infrastructure-as-Code and DevNet automation with proper testing and rollback paths</span>
                     </li>
                     <li className="flex items-start">
                       <span className="text-neon-green mr-2">→</span>
-                      <span>Secure, governed LLM and RAG deployments built on solid infrastructure foundations</span>
+                      <span>Self-hosted LLM and RAG setups running on solid infrastructure</span>
                     </li>
                   </ul>
                   <p className="text-gray-300 leading-relaxed mt-4">
-                    As a Lead Technical Consultant and Senior Engineer, I bridge architecture and hands-on execution — partnering directly with your team to design solutions, resolve hard incidents, and deliver cleanly into production.
+                    I design the solution and stay involved to build, upgrade, and debug it with your team.
                   </p>
                 </div>
 

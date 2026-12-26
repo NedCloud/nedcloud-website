@@ -12,9 +12,9 @@ export interface ServiceContentEntry {
 
 export const DEFAULT_SITE_SETTINGS_CONTENT = {
   siteName: 'Nedcloud Solutions',
-  siteTagline: 'CCIE Data Center, Infrastructure & Agentic AI Consulting',
+  siteTagline: 'CCIE Data Center, Upgrades & Troubleshooting',
   siteDescription:
-    'CCIE Data Center (#44197) consulting by Michel van Kessel. 25+ years in Cisco Data Center networking, ACI, UCS, DWDM/CWDM, FC/FCoE storage, firewalls, Citrix NetScaler, troubleshooting, firmware/software upgrades, cloud, WAN, and practical Agentic AI.',
+    'CCIE Data Center (#44197) consulting by Michel van Kessel. 25+ years in Cisco ACI, UCS, DWDM/CWDM, FC/FCoE storage, firewalls, Citrix NetScaler, troubleshooting, firmware upgrades, cloud, and WAN.',
   email: 'info@nedcloudsolutions.nl',
   address: 'Netherlands',
   socialLinks: {
@@ -27,7 +27,7 @@ export const OWNER_TEAM_MEMBER = {
   id: 'owner',
   name: 'Michel van Kessel',
   role: 'Founder & Principal Data Center Consultant (CCIE DC #44197)',
-  bio: 'CCIE Data Center holder for nearly 12 years (since 2014) with 25+ years in enterprise IT. Deeply analytical specialist in Cisco Data Center networking, ACI, UCS, DWDM/CWDM, FC/FCoE storage (Cisco MDS, Brocade, NetApp), firewalls (Firepower/ASA, Palo Alto, Fortinet), Citrix NetScaler (ADC/VPX/SDX), VMware & Nutanix, cloud & WAN connectivity, root-cause troubleshooting, production firmware & software upgrades, and practical Agentic AI automation.',
+  bio: 'CCIE Data Center #44197 for nearly 12 years (since 2014), with 25+ years in IT infrastructure. Focused on Cisco ACI, Nexus, UCS, DWDM/CWDM, FC/FCoE (Cisco MDS, Brocade, NetApp), firewalls (Firepower/ASA, Palo Alto, Fortinet), Citrix NetScaler (ADC/VPX/SDX), VMware, Nutanix, cloud, WAN, troubleshooting, and firmware/software upgrades.',
   email: 'michel@nedcloudsolutions.nl',
   linkedin: 'https://www.linkedin.com/in/michelvankessel',
   github: 'https://github.com/NedCloud',
@@ -41,9 +41,9 @@ export const DEFAULT_SERVICES: ServiceContentEntry[] = [
     slug: 'infrastructure',
     title: 'Cisco Data Center & Storage Fabrics',
     description:
-      'Architecture, migration, and lifecycle engineering for Cisco ACI, Nexus/NX-OS, Cisco UCS servers, DWDM/CWDM optical interconnects, and FC/FCoE SAN (Cisco MDS & Brocade).',
+      'Design, migrations, and day-to-day engineering for Cisco ACI, Nexus/NX-OS, UCS servers, DWDM/CWDM optical links, and FC/FCoE SAN (Cisco MDS & Brocade).',
     content:
-      'Nearly 12 years of CCIE Data Center (#44197) expertise across the Cisco Data Center networking and server (UCS) stack, including Cisco ACI and Nexus/NX-OS fabrics.\n\nI design, migrate, and harden enterprise data centers end to end — covering DWDM/CWDM optical transport, Fibre Channel (FC/FCoE) storage fabrics (Cisco MDS, Brocade, NetApp), and data center platform software (VMware, Nutanix).',
+      'Nearly 12 years of CCIE Data Center (#44197) work on Cisco data center networking and UCS compute, including ACI and Nexus/NX-OS fabrics.\n\nI design, migrate, and clean up data center stacks across DWDM/CWDM optical links, Fibre Channel (FC/FCoE) storage (Cisco MDS, Brocade, NetApp), and platform software like VMware and Nutanix.',
     icon: 'server',
     features: [
       'Cisco ACI & Nexus / NX-OS Fabrics',
@@ -57,11 +57,11 @@ export const DEFAULT_SERVICES: ServiceContentEntry[] = [
   {
     legacySlug: 'agentic-ai',
     slug: 'troubleshooting',
-    title: 'Analytical Troubleshooting & Diagnostics',
+    title: 'Troubleshooting & Root-Cause Analysis',
     description:
-      'Methodical, cross-layer root-cause analysis across fabrics, UCS, storage, firewalls, Citrix NetScaler load balancers, WAN/Internet edge, and platform software.',
+      'Tracing cross-layer issues across fabrics, UCS, storage, firewalls, Citrix NetScaler, WAN/Internet edge, and platform software.',
     content:
-      'When complex production environments misbehave, guessing wastes time and risks outages. I bring a deeply analytical, evidence-driven approach to isolate faults end to end across every hop.\n\nFrom optical signal issues (DWDM/CWDM) and FC/FCoE storage fabrics to Cisco ACI/Nexus, UCS, firewalls (Cisco Firepower/ASA, Palo Alto, Fortinet), Citrix NetScaler (ADC/VPX/SDX), WAN/Internet edge, and VMware/Nutanix platform software — I trace problems to their true root cause.',
+      'I work methodically through packet paths, logs, counters, and hardware state instead of guessing.\n\nThat covers DWDM/CWDM optical issues, FC/FCoE storage, Cisco ACI/Nexus, UCS, firewalls (Firepower/ASA, Palo Alto, Fortinet), Citrix NetScaler (ADC/VPX/SDX), WAN/Internet edge, and VMware/Nutanix platform software.',
     icon: 'activity',
     features: [
       'Cross-Layer Root-Cause Analysis',
@@ -77,15 +77,15 @@ export const DEFAULT_SERVICES: ServiceContentEntry[] = [
     slug: 'upgrades',
     title: 'Firmware & Software Upgrades',
     description:
-      'Structured, low-risk production lifecycle upgrades across Cisco ACI, Nexus, UCS, SAN switches, firewalls, Citrix NetScaler, and data center platform software.',
+      'Low-risk production upgrades for Cisco ACI, Nexus, UCS, SAN switches, firewalls, Citrix NetScaler, and data center platform software.',
     content:
-      'Production upgrades in tightly coupled data centers require careful dependency mapping and disciplined execution.\n\nI plan and execute complex firmware and software upgrades across Cisco ACI, Nexus/NX-OS, Cisco UCS (Fabric Interconnects, IOMs, blade/rack firmware), Cisco MDS/Brocade SAN, firewalls, Citrix NetScaler (ADC/VPX/SDX), and VMware/Nutanix platforms — complete with HCL compatibility checks, pre-flight health audits, minimal-downtime sequencing, post-upgrade validation, and rollback plans.',
+      'Good upgrades come down to preparation: checking compatibility matrices, mapping dependencies, and knowing how to roll back.\n\nI plan and run upgrades across Cisco ACI, Nexus/NX-OS, UCS (Fabric Interconnects, IOMs, blades/rack), Cisco MDS/Brocade SAN, firewalls, Citrix NetScaler (ADC/VPX/SDX), and VMware/Nutanix, with pre-flight health checks, minimal downtime, and post-upgrade verification.',
     icon: 'refresh',
     features: [
-      'Cisco ACI, Nexus & UCS Lifecycle Upgrades',
+      'Cisco ACI, Nexus & UCS Upgrades',
       'SAN, Firewall & Citrix NetScaler Upgrades',
-      'HCL Validation & Pre-Flight Health Checks',
-      'Minimal-Downtime Execution & Rollback Plans',
+      'HCL Checks & Pre-Flight Health Audits',
+      'Minimal Downtime & Rollback Plans',
     ],
     order: 3,
     published: true,
@@ -93,17 +93,17 @@ export const DEFAULT_SERVICES: ServiceContentEntry[] = [
   {
     legacySlug: 'cloud',
     slug: 'cloud-ai',
-    title: 'Cloud, WAN & Practical Agentic AI',
+    title: 'Cloud, WAN & Automation',
     description:
-      'Resilient WAN/Internet edge and hybrid cloud connectivity (Azure, AWS, GCP), data center platform software, and practical automation & Agentic AI for operations.',
+      'WAN/Internet edge and hybrid cloud connectivity (Azure, AWS, GCP), platform software, and practical automation & Agentic AI.',
     content:
-      'Connecting enterprise data centers reliably to WAN, Internet edge, and public cloud platforms (Azure, AWS, GCP) while maintaining security and operational visibility.\n\nBuilding on 25+ years of real infrastructure operations, I also help teams adopt practical DevNet automation, Infrastructure-as-Code, and governed Agentic AI assistants for telemetry analysis, troubleshooting support, and secure LLM workflows.',
+      'Connecting on-prem data centers cleanly to the WAN, Internet edge, and public cloud (Azure, AWS, GCP) while keeping routing, security, and visibility straightforward.\n\nOn the automation side, I help teams put DevNet tooling, Infrastructure-as-Code, and self-hosted AI assistants to work on telemetry, diagnostics, and routine operations.',
     icon: 'cloud',
     features: [
       'WAN & Internet Edge Architecture',
       'Hybrid & Multi-Cloud (Azure, AWS, GCP)',
-      'VMware, Nutanix & Platform Modernization',
-      'DevNet Automation & Practical Agentic AI',
+      'VMware, Nutanix & Platform Software',
+      'DevNet Automation & Agentic AI',
     ],
     order: 4,
     published: true,
